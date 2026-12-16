@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: vadgaon-24-news
+    runtime: docker
+    plan: free
+    rootDir: vadgaon-24-fullstack
+    dockerfilePath: Dockerfile
+    envVars:
+      - key: MONGODB_URI
+        fromDatabase:
+          name: vadgaon-db
+          property: connectionString
+
+databases:
+  - name: vadgaon-db
+    databaseName: vadgaon24
+    plan: free
