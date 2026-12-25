@@ -95,7 +95,9 @@ body {
 }
 .masthead img {
   max-height: 135px;
+  max-width: 100%;
   width: auto;
+  height: auto;
   object-fit: contain;
 }
 

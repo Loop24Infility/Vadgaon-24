@@ -4,3 +4,6 @@ node_modules/
 dist/
 build/
 *.log
+vadgaon-video/
+vadgaon-24-app/
+docs/

@@ -45,15 +45,18 @@ async function connectDB() {
     await mongoose.connect(MONGODB_URI);
     console.log('[Database] Connected to MongoDB successfully.');
 
-    // Seed default users if none exist
-    const userCount = await User.countDocuments();
-    if (userCount === 0) {
-      await User.insertMany([
-        { username: 'kshitij24', name: 'Kshitij Jadhav', role: 'admin', email: 'kshitij@vadgaon24.com' },
-        { username: 'suhas', name: 'Suhas Jadhav', role: 'reporter', email: 'suhas@vadgaon24.com' }
-      ]);
-      console.log('[Database] Seeded default users.');
-    }
+    // Ensure default users always exist (upsert)
+    await User.findOneAndUpdate(
+      { username: 'kshitij24' },
+      { username: 'kshitij24', name: 'Kshitij Jadhav', role: 'admin', email: 'kshitij@vadgaon24.com' },
+      { upsert: true, new: true }
+    );
+    await User.findOneAndUpdate(
+      { username: 'suhas' },
+      { username: 'suhas', name: 'Suhas Jadhav', role: 'reporter', email: 'suhas@vadgaon24.com' },
+      { upsert: true, new: true }
+    );
+    console.log('[Database] Verified default users (kshitij24, suhas).');
 
     // Seed default news if none exist
     const newsCount = await News.countDocuments();
@@ -296,4 +299,17 @@ app.get('*', (_req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Vadgaon 24 backend and scraper running on http://localhost:${PORT}`);
+
+  // Keep-alive ping mechanism to prevent Render free tier cold starts (every 10 minutes)
+  const KEEP_ALIVE_INTERVAL = 10 * 60 * 1000;
+  setInterval(() => {
+    const targetUrl = process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}/api/news`;
+    const protocol = targetUrl.startsWith('https') ? require('https') : require('http');
+
+    protocol.get(targetUrl, (res) => {
+      console.log(`[Keep-Alive] Pinged ${targetUrl} - Status: ${res.statusCode}`);
+    }).on('error', (err) => {
+      console.warn('[Keep-Alive] Ping error:', err.message);
+    });
+  }, KEEP_ALIVE_INTERVAL);
 });
