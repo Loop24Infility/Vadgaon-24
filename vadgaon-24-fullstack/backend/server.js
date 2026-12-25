@@ -7,7 +7,7 @@ const { scrapeLiveNews } = require('./scraper');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/vadgaon24';
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://infilityloop_db_user:5EI4U3OznV0rDVOT@cluster0.gyzyp3q.mongodb.net/vadgaon24?retryWrites=true&w=majority';
 
 app.use(cors());
 app.use(express.json());
