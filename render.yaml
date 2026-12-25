@@ -7,11 +7,4 @@ services:
     dockerfilePath: Dockerfile
     envVars:
       - key: MONGODB_URI
-        fromDatabase:
-          name: vadgaon-db
-          property: connectionString
-
-databases:
-  - name: vadgaon-db
-    databaseName: vadgaon24
-    plan: free
+        value: mongodb+srv://infilityloop_db_user:5EI4U3OznV0rDVOT@cluster0.gyzyp3q.mongodb.net/vadgaon24?retryWrites=true&w=majority
