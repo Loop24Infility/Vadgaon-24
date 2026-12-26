@@ -7,4 +7,8 @@ services:
     dockerfilePath: Dockerfile
     envVars:
       - key: MONGODB_URI
-        value: mongodb+srv://infilityloop_db_user:5EI4U3OznV0rDVOT@cluster0.gyzyp3q.mongodb.net/vadgaon24?retryWrites=true&w=majority
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false

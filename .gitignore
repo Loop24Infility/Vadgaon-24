@@ -1,9 +1,32 @@
+# Dependencies
 node_modules/
-.DS_Store
+vadgaon-24-fullstack/backend/node_modules/
+
+# Environment files
 .env
+vadgaon-24-fullstack/backend/.env
+
+# Build artifacts & logs
 dist/
 build/
 *.log
+
+# OS files
+.DS_Store
+**/ .DS_Store
+
+# Unrelated sibling directories & execution logs
 vadgaon-video/
 vadgaon-24-app/
 docs/
+PROJECT_EXECUTION_LOG.md
+
+# Root test configuration / files
+package.json
+package-lock.json
+
+# Manual test scripts and temporary testing artifacts
+*-test.js
+test-*.js
+verification-*.js
+integration-test.js
