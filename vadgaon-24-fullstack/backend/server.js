@@ -315,19 +315,27 @@ async function checkDatabaseSizeAndPrune() {
 
 // Automatically run scraper daily / on interval
 async function triggerScraper() {
+  if (process.env.SCRAPER_ENABLED === 'false') {
+    console.log('[Scraper] Scraper is disabled via SCRAPER_ENABLED=false.');
+    return;
+  }
   try {
     const liveItems = await scrapeLiveNews();
     if (liveItems && liveItems.length > 0) {
+      const autoPublish = process.env.SCRAPER_AUTO_PUBLISH === 'true';
+      let addedCount = 0;
       for (const item of liveItems) {
         const query = item.sourceLink ? { $or: [{ title: item.title }, { sourceLink: item.sourceLink }] } : { title: item.title };
         const exists = await News.findOne(query);
         if (!exists) {
           const processed = applyRuleEngine(item);
-          processed.publishedAt = item.publishedAt || new Date();
+          processed.status = autoPublish ? 'published' : 'draft';
+          processed.publishedAt = autoPublish ? (item.publishedAt || new Date()) : null;
           await News.create(processed);
+          addedCount++;
         }
       }
-      console.log(`[Scraper] Successfully added daily news items into Vadgaon 24 feed.`);
+      console.log(`[Scraper] Processed live news items. Added ${addedCount} new items as ${autoPublish ? 'published' : 'draft'}.`);
     }
     await checkDatabaseSizeAndPrune();
   } catch (err) {

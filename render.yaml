@@ -12,3 +12,7 @@ services:
         sync: false
       - key: INITIAL_ADMIN_PASSWORD
         sync: false
+      - key: SCRAPER_AUTO_PUBLISH
+        value: "false"
+      - key: SCRAPER_ENABLED
+        value: "true"
