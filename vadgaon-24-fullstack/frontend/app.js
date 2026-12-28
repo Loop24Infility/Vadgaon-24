@@ -108,6 +108,41 @@ async function apiFetch(url, options = {}) {
 let state = {
   newsList: [],
   usersList: [],
+  blogsList: [],
+  selectedBlog: null,
+  blogCategoryFilter: 'सर्व',
+  blogSearchQuery: '',
+  dashboardBlogsList: [],
+  blogEditorForm: {
+    id: null,
+    title: '',
+    excerpt: '',
+    content: '',
+    coverImage: '',
+    category: 'संपादकीय',
+    tags: '',
+    status: 'published'
+  },
+  blogMsg: '',
+  galleryList: [],
+  selectedGalleryItem: null,
+  galleryMediaTypeFilter: 'all',
+  galleryCategoryFilter: 'सर्व',
+  gallerySearchQuery: '',
+  dashboardGalleryList: [],
+  galleryEditorForm: {
+    id: null,
+    title: '',
+    description: '',
+    mediaType: 'image',
+    mediaUrl: '',
+    thumbnailUrl: '',
+    category: 'स्थानिक कार्यक्रम',
+    tags: '',
+    associatedNewsId: '',
+    status: 'published'
+  },
+  galleryMsg: '',
   activeTab: 'मुख्य पृष्ठ',
   isSidebarOpen: false,
   searchQuery: '',
@@ -119,6 +154,7 @@ let state = {
   dashboardSearchQuery: '',
   dashboardCategoryFilter: 'सर्व',
   dashboardLimit: 10,
+  homepageConfig: { leadArticleId: null, featuredArticleIds: [], categorySections: {}, hiddenArticleIds: [] },
   editingArticle: null,
   selectedArticle: null,
   activeGalleryIndex: 0,
@@ -161,6 +197,18 @@ async function fetchNews() {
   } catch (err) {
     console.error('Failed to fetch news:', err);
     setState({ connectionError: true });
+  }
+}
+
+async function fetchHomepageConfig() {
+  try {
+    const res = await apiFetch(`${API_BASE}/api/homepage/config`);
+    const json = await res.json();
+    if (json.success && json.data) {
+      setState({ homepageConfig: json.data });
+    }
+  } catch (err) {
+    console.error('Failed to fetch homepage config:', err);
   }
 }
 
@@ -225,6 +273,128 @@ function checkUrlHash() {
       state.currentModal = 'article-detail';
       render();
     }
+  } else if (hash === '#blogs' || hash.startsWith('#blog/')) {
+    if (hash.startsWith('#blog/') && hash.length > 6) {
+      const slug = hash.replace('#blog/', '');
+      fetchSingleBlog(slug);
+    } else {
+      setState({ activeTab: 'ब्लॉग', selectedBlog: null });
+      fetchBlogs();
+    }
+  } else if (hash === '#gallery' || hash.startsWith('#gallery/')) {
+    if (hash.startsWith('#gallery/') && hash.length > 10) {
+      const gId = hash.replace('#gallery/', '');
+      fetchSingleGalleryItem(gId);
+    } else {
+      setState({ activeTab: 'फोटो आणि व्हिडिओ', selectedGalleryItem: null });
+      fetchGallery();
+    }
+  }
+}
+
+async function fetchGallery() {
+  try {
+    let url = `${API_BASE}/api/gallery`;
+    const params = [];
+    if (state.galleryMediaTypeFilter && state.galleryMediaTypeFilter !== 'all') {
+      params.push(`mediaType=${encodeURIComponent(state.galleryMediaTypeFilter)}`);
+    }
+    if (state.galleryCategoryFilter && state.galleryCategoryFilter !== 'सर्व') {
+      params.push(`category=${encodeURIComponent(state.galleryCategoryFilter)}`);
+    }
+    if (state.gallerySearchQuery.trim()) {
+      params.push(`search=${encodeURIComponent(state.gallerySearchQuery.trim())}`);
+    }
+    if (params.length > 0) {
+      url += '?' + params.join('&');
+    }
+    const res = await apiFetch(url);
+    const json = await res.json();
+    if (json.success && json.data) {
+      setState({ galleryList: json.data });
+    }
+  } catch (err) {
+    console.error('Failed to fetch gallery:', err);
+  }
+}
+
+async function fetchDashboardGallery() {
+  try {
+    const res = await apiFetch(`${API_BASE}/api/dashboard/gallery`);
+    const json = await res.json();
+    if (json.success && json.data) {
+      setState({ dashboardGalleryList: json.data });
+    }
+  } catch (err) {
+    console.error('Failed to fetch dashboard gallery:', err);
+  }
+}
+
+async function fetchSingleGalleryItem(id) {
+  try {
+    const res = await apiFetch(`${API_BASE}/api/gallery`);
+    const json = await res.json();
+    if (json.success && json.data) {
+      const item = json.data.find(g => g._id === id);
+      if (item) {
+        setState({ selectedGalleryItem: item, activeTab: 'फोटो आणि व्हिडिओ' });
+      } else {
+        window.navigateToGallery();
+      }
+    }
+  } catch (err) {
+    window.navigateToGallery();
+  }
+}
+
+async function fetchBlogs() {
+  try {
+    let url = `${API_BASE}/api/blogs`;
+    const params = [];
+    if (state.blogCategoryFilter && state.blogCategoryFilter !== 'सर्व') {
+      params.push(`category=${encodeURIComponent(state.blogCategoryFilter)}`);
+    }
+    if (state.blogSearchQuery.trim()) {
+      params.push(`search=${encodeURIComponent(state.blogSearchQuery.trim())}`);
+    }
+    if (params.length > 0) {
+      url += '?' + params.join('&');
+    }
+    const res = await apiFetch(url);
+    const json = await res.json();
+    if (json.success && json.data) {
+      setState({ blogsList: json.data });
+    }
+  } catch (err) {
+    console.error('Failed to fetch blogs:', err);
+  }
+}
+
+async function fetchDashboardBlogs() {
+  try {
+    const res = await apiFetch(`${API_BASE}/api/dashboard/blogs`);
+    const json = await res.json();
+    if (json.success && json.data) {
+      setState({ dashboardBlogsList: json.data });
+    }
+  } catch (err) {
+    console.error('Failed to fetch dashboard blogs:', err);
+  }
+}
+
+async function fetchSingleBlog(slug) {
+  try {
+    const res = await apiFetch(`${API_BASE}/api/blogs/slug/${slug}`);
+    const json = await res.json();
+    if (json.success && json.data) {
+      setState({ selectedBlog: json.data, activeTab: 'ब्लॉग' });
+    } else {
+      alert('ब्लॉग लेख सापडला नाही.');
+      window.navigateToBlogs();
+    }
+  } catch (err) {
+    console.error('Failed to fetch single blog:', err);
+    window.navigateToBlogs();
   }
 }
 
@@ -264,9 +434,8 @@ function renderNavigation() {
     'विशेष बातमी',
     'लेख',
     'ब्लॉग',
-    'संग्रह',
-    'फोटो',
-    'Video'
+    'फोटो आणि व्हिडिओ',
+    'संग्रह'
   ];
 
   const dropdownCategories = [
@@ -285,6 +454,8 @@ function renderNavigation() {
     'लाईफस्टाईल',
     'गुन्हेगारी',
     'शिक्षण व करिअर',
+    'ब्लॉग',
+    'फोटो आणि व्हिडिओ',
     'संग्रह (Archive)'
   ];
 
@@ -396,7 +567,355 @@ function renderNewsCard(n, variant = 'standard') {
   `;
 }
 
+function renderBlogsPage() {
+  if (state.selectedBlog) {
+    return renderSingleBlogPage(state.selectedBlog);
+  }
+
+  const categories = ['सर्व', 'संपादकीय', 'तंत्रज्ञान व मीडिया', 'साहित्य', 'संस्कृती', 'इतर'];
+  let list = state.blogsList || [];
+  if (state.blogCategoryFilter && state.blogCategoryFilter !== 'सर्व') {
+    list = list.filter(b => b.category === state.blogCategoryFilter);
+  }
+  if (state.blogSearchQuery.trim()) {
+    const q = state.blogSearchQuery.trim().toLowerCase();
+    list = list.filter(b => (b.title + ' ' + b.content + ' ' + (b.excerpt || '')).toLowerCase().includes(q));
+  }
+
+  const featured = list.length > 0 ? list[0] : null;
+  const others = list.length > 1 ? list.slice(1) : [];
+
+  return `
+    <div class="blog-portal-container" style="padding: 32px 24px;">
+      <!-- Blog Portal Header -->
+      <div style="text-align: center; margin-bottom: 32px; border-bottom: 2px solid var(--border); padding-bottom: 24px;">
+        <span style="background: var(--accent); color: #fff; padding: 4px 12px; border-radius: 4px; font-size: 13px; font-weight: 700; text-transform: uppercase;">वैचारिक व संपादकीय मंच</span>
+        <h1 style="font-family: var(--font-serif); font-size: 38px; margin: 12px 0 8px 0; color: var(--primary);">वडगाव २४ ब्लॉग आणि लेख</h1>
+        <p style="font-size: 16px; color: var(--text-muted); max-width: 700px; margin: 0 auto;">तज्ज्ञ लेखक, पत्रकार आणि विचारवंतांचे परिसरातील घडामोडी, इतिहास, साहित्य आणि विकासावरील सखोल लेख.</p>
+      </div>
+
+      <!-- Search & Category Filters -->
+      <div class="blog-controls-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 28px;">
+        <div class="archive-filters" style="margin-bottom: 0;">
+          ${categories.map(cat => `
+            <button class="archive-filter-btn ${state.blogCategoryFilter === cat ? 'active' : ''}" onclick="window.setBlogCategory('${cat}')">${cat}</button>
+          `).join('')}
+        </div>
+        <div class="search-container" style="max-width: 320px;">
+          <input type="text" value="${escapeHtml(state.blogSearchQuery)}" placeholder="ब्लॉग लेख शोधा..." oninput="window.handleBlogSearch(this.value)" />
+          ${state.blogSearchQuery ? `<button class="clear-search-btn" onclick="window.clearBlogSearch()">✕</button>` : ''}
+        </div>
+      </div>
+
+      ${list.length === 0 ? '<p style="text-align: center; padding: 40px; color: var(--text-light); font-size: 16px;">कोणतेही ब्लॉग लेख सापडले नाहीत.</p>' : ''}
+
+      <!-- Featured Blog Banner -->
+      ${featured && !state.blogSearchQuery && state.blogCategoryFilter === 'सर्व' ? `
+        <article class="blog-featured-card" onclick="window.openBlog('${featured.slug}')">
+          ${featured.coverImage ? `<img src="${featured.coverImage}" alt="${escapeHtml(featured.title)}" loading="lazy" />` : ''}
+          <div class="blog-featured-info">
+            <div style="font-size: 13px; color: var(--accent); font-weight: 700; margin-bottom: 8px;">${escapeHtml(featured.category)} • ⏱️ ${escapeHtml(featured.readingTime || '५ मिनिटे वाचण्यासाठी')}</div>
+            <h2 style="font-family: var(--font-serif); font-size: 28px; line-height: 1.35; margin-bottom: 12px; color: var(--primary);">${escapeHtml(featured.title)}</h2>
+            <p style="font-size: 16px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.6;">${escapeHtml(featured.excerpt || featured.content.substring(0, 160))}...</p>
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-light);">
+              <span>लेखक: <b>${escapeHtml(featured.author)}</b></span>
+              <span>📅 ${new Date(featured.publishedAt || featured.createdAt).toLocaleDateString('mr-IN')}</span>
+            </div>
+          </div>
+        </article>
+      ` : ''}
+
+      <!-- Blog Cards Grid -->
+      <div class="blogs-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 24px; margin-top: 24px;">
+        ${(featured && !state.blogSearchQuery && state.blogCategoryFilter === 'सर्व' ? others : list).map(b => `
+          <article class="blog-card" onclick="window.openBlog('${b.slug}')">
+            ${b.coverImage ? `<img src="${b.coverImage}" alt="${escapeHtml(b.title)}" loading="lazy" />` : ''}
+            <div class="blog-card-content">
+              <div style="font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 6px;">${escapeHtml(b.category)} • ⏱️ ${escapeHtml(b.readingTime || '५ मिनिटे')}</div>
+              <h3 style="font-family: var(--font-serif); font-size: 20px; line-height: 1.4; margin-bottom: 10px; color: var(--primary);">${escapeHtml(b.title)}</h3>
+              <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px; flex-grow: 1;">${escapeHtml(b.excerpt || b.content.substring(0, 100))}...</p>
+              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-light); border-top: 1px solid var(--border); padding-top: 12px;">
+                <span>✍️ ${escapeHtml(b.author)}</span>
+                <span>📅 ${new Date(b.publishedAt || b.createdAt).toLocaleDateString('mr-IN')}</span>
+              </div>
+            </div>
+          </article>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderSingleBlogPage(blog) {
+  document.title = `${blog.title} — वडगाव २४ ब्लॉग`;
+
+  return `
+    <div class="blog-container">
+      <div style="margin-bottom: 20px;">
+        <button class="btn-secondary" style="padding: 6px 14px; font-size: 13px;" onclick="window.navigateToBlogs()">← सर्व ब्लॉगकडे परत जा (Back to Blogs)</button>
+      </div>
+
+      <div class="blog-hero">
+        <div style="font-size: 14px; color: var(--accent); font-weight: 700; margin-bottom: 8px;">${escapeHtml(blog.category)} • ⏱️ ${escapeHtml(blog.readingTime || '५ मिनिटे')}</div>
+        <h1>${escapeHtml(blog.title)}</h1>
+        <div class="blog-meta-bar">
+          <span>✍️ लेखक: <b>${escapeHtml(blog.author)}</b></span>
+          <span>📅 प्रकाशन दिनांक: ${new Date(blog.publishedAt || blog.createdAt).toLocaleDateString('mr-IN')}</span>
+        </div>
+      </div>
+
+      ${blog.coverImage ? `<img src="${blog.coverImage}" class="blog-cover" alt="${escapeHtml(blog.title)}" loading="lazy" />` : ''}
+
+      <div class="blog-body">
+        ${escapeHtml(blog.content).replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>')}
+      </div>
+
+      ${Array.isArray(blog.tags) && blog.tags.length > 0 ? `
+        <div style="margin: 32px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <span style="font-size: 14px; font-weight: 700; color: var(--text-muted);">टॅग्ज (Tags):</span>
+          ${blog.tags.map(t => `<span style="background: #f1f5f9; color: var(--primary); padding: 4px 10px; border-radius: 4px; font-size: 13px; border: 1px solid var(--border);">${escapeHtml(t)}</span>`).join('')}
+        </div>
+      ` : ''}
+
+      <div class="article-share-bar" style="margin-top: 40px; padding: 20px; background: var(--surface-alt); border-radius: 6px; border: 1px solid var(--border);">
+        <button class="share-btn" onclick="window.shareBlog('${escapeHtml(blog.title).replace(/'/g, "\\'")}', '${blog.slug}')">
+          🔗 हा ब्लॉग लेख शेअर करा (Share Blog)
+        </button>
+        <span style="font-size: 13px; color: var(--text-light);">वडगाव २४ संपादकीय व विचार मंच</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderDashboardBlogsSection() {
+  const blogs = state.dashboardBlogsList || [];
+  return `
+    <div style="margin-top: 30px; border-top: 2px solid var(--border); padding-top: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 style="font-size: 18px; font-family: var(--font-serif); color: var(--primary);">📝 ब्लॉग व्यवस्थापन (Blog Management)</h3>
+        <button class="btn-primary" style="padding: 8px 16px; font-size: 13px;" onclick="window.openCreateBlogModal()">+ नवीन ब्लॉग लिहा</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">येथून तुम्ही नवीन ब्लॉग तयार करू शकता, ड्राफ्ट सेव्ह करू शकता किंवा प्रकाशित लेख एडिट/आर्काइव्ह करू शकता.</p>
+
+      <div style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px; background: #fff;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 1px solid var(--border); text-align: left;">
+              <th style="padding: 10px;">शीर्षक (Title)</th>
+              <th style="padding: 10px;">श्रेणी</th>
+              <th style="padding: 10px;">लेखक</th>
+              <th style="padding: 10px;">स्थिती (Status)</th>
+              <th style="padding: 10px; text-align: right;">कृती (Actions)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${blogs.length === 0 ? `<tr><td colspan="5" style="padding: 20px; text-align: center; color: var(--text-light);">कोणतेही ब्लॉग लेख उपलब्ध नाहीत.</td></tr>` : blogs.map(b => `
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px; font-weight: 600;">${escapeHtml(b.title)}</td>
+                <td style="padding: 10px;">${escapeHtml(b.category)}</td>
+                <td style="padding: 10px;">${escapeHtml(b.author)}</td>
+                <td style="padding: 10px;"><span style="padding: 2px 8px; border-radius: 4px; font-size: 11px; background: ${b.status === 'published' ? '#dcfce7; color: #16a34a;' : (b.status === 'draft' ? '#fef9c3; color: #ca8a04;' : '#f1f5f9; color: #64748b;')};">${b.status}</span></td>
+                <td style="padding: 10px; text-align: right; white-space: nowrap;">
+                  <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; margin-right: 4px;" onclick="window.editBlogModal('${b._id}')">संपादित करा</button>
+                  <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; background: #fee2e2; color: #dc2626;" onclick="window.deleteBlog('${b._id}')">हटवा</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderGalleryPage() {
+  if (state.selectedGalleryItem) {
+    return renderGalleryLightbox(state.selectedGalleryItem);
+  }
+
+  const categories = ['सर्व', 'स्थानिक कार्यक्रम', 'छत्रपती शिवाजी महाराज चौक', 'कोल्हापूर', 'हवामान', 'सांस्कृतिक', 'इतर'];
+  const list = state.galleryList || [];
+
+  return `
+    <div class="gallery-portal-container" style="padding: 32px 24px;">
+      <!-- Gallery Portal Header -->
+      <div style="text-align: center; margin-bottom: 32px; border-bottom: 2px solid var(--border); padding-bottom: 24px;">
+        <span style="background: var(--accent); color: #fff; padding: 4px 12px; border-radius: 4px; font-size: 13px; font-weight: 700; text-transform: uppercase;">व्हिज्युअल जर्नालिझम आणि मीडिया गॅलरी</span>
+        <h1 style="font-family: var(--font-serif); font-size: 38px; margin: 12px 0 8px 0; color: var(--primary);">वडगाव २४ फोटो आणि व्हिडिओ गॅलरी</h1>
+        <p style="font-size: 16px; color: var(--text-muted); max-width: 700px; margin: 0 auto;">पेठ वडगाव आणि परिसरातील महत्त्वपूर्ण घडामोडी, कार्यक्रम व सभांची क्षणचित्रे आणि व्हिडिओ रिपोर्ट्स.</p>
+      </div>
+
+      <!-- Filters & Search Bar -->
+      <div class="gallery-controls-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 28px;">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <div class="archive-filters" style="margin-bottom: 0;">
+            <button class="archive-filter-btn ${state.galleryMediaTypeFilter === 'all' ? 'active' : ''}" onclick="window.setGalleryMediaType('all')">सर्व मीडिया</button>
+            <button class="archive-filter-btn ${state.galleryMediaTypeFilter === 'image' ? 'active' : ''}" onclick="window.setGalleryMediaType('image')">📸 फक्त फोटो</button>
+            <button class="archive-filter-btn ${state.galleryMediaTypeFilter === 'video' ? 'active' : ''}" onclick="window.setGalleryMediaType('video')">🎥 फक्त व्हिडिओ</button>
+          </div>
+        </div>
+
+        <div class="search-container" style="max-width: 300px;">
+          <input type="text" value="${escapeHtml(state.gallerySearchQuery)}" placeholder="कॅप्शन किंवा टॅग शोधा..." oninput="window.handleGallerySearch(this.value)" />
+          ${state.gallerySearchQuery ? `<button class="clear-search-btn" onclick="window.clearGallerySearch()">✕</button>` : ''}
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="archive-filters" style="margin-bottom: 28px;">
+        ${categories.map(cat => `
+          <button class="archive-filter-btn ${state.galleryCategoryFilter === cat ? 'active' : ''}" onclick="window.setGalleryCategory('${cat}')">${cat}</button>
+        `).join('')}
+      </div>
+
+      ${list.length === 0 ? '<p style="text-align: center; padding: 50px; color: var(--text-light); font-size: 16px;">कोणतेही गॅलरी मीडिया घटक सापडले नाहीत.</p>' : ''}
+
+      <!-- Masonry / Responsive Grid -->
+      <div class="gallery-masonry-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px;">
+        ${list.map(item => {
+          const isVideo = item.mediaType === 'video';
+          const displayImg = isVideo ? (item.thumbnailUrl || 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=800&q=80') : item.mediaUrl;
+
+          return `
+            <div class="gallery-card" onclick="window.openGalleryLightbox('${item._id}')">
+              <div class="gallery-card-media-wrap">
+                <img src="${displayImg}" alt="${escapeHtml(item.title)}" loading="lazy" />
+                <div class="gallery-card-badge">${isVideo ? '🎥 व्हिडिओ' : '📸 फोटो'}</div>
+              </div>
+              <div class="gallery-card-body">
+                <div style="font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 4px;">${escapeHtml(item.category)}</div>
+                <h3 style="font-family: var(--font-serif); font-size: 16px; line-height: 1.4; color: var(--primary); margin-bottom: 8px;">${escapeHtml(item.title)}</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-light); border-top: 1px solid var(--border); padding-top: 8px;">
+                  <span>👤 ${escapeHtml(item.submittedBy)}</span>
+                  <span>📅 ${new Date(item.publishedAt || item.createdAt).toLocaleDateString('mr-IN')}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderGalleryLightbox(item) {
+  const isVideo = item.mediaType === 'video';
+  const embedUrl = isVideo ? getValidEmbedUrl(item.mediaUrl) : null;
+
+  let mediaBoxHtml = '';
+  if (isVideo) {
+    if (embedUrl) {
+      mediaBoxHtml = `
+        <div class="video-embed-container" style="margin-bottom: 20px;">
+          <iframe src="${embedUrl}" title="Gallery video embed" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+      `;
+    } else {
+      mediaBoxHtml = `<div style="padding: 40px; background: #000; color: #fff; text-align: center; border-radius: 6px; margin-bottom: 20px;">[अवैध व्हिडिओ URL / सामायिकरण समर्थित नाही]</div>`;
+    }
+  } else {
+    mediaBoxHtml = `<img src="${item.mediaUrl}" class="lightbox-main-img" alt="${escapeHtml(item.title)}" loading="lazy" />`;
+  }
+
+  let associatedNewsObj = null;
+  if (item.associatedNewsId) {
+    associatedNewsObj = state.newsList.find(n => n._id === item.associatedNewsId || n.id === Number(item.associatedNewsId) || String(n._id) === String(item.associatedNewsId));
+  }
+
+  return `
+    <div class="blog-container" style="max-width: 860px; margin: 40px auto; padding: 0 24px;">
+      <div style="margin-bottom: 20px;">
+        <button class="btn-secondary" style="padding: 6px 14px; font-size: 13px;" onclick="window.navigateToGallery()">← सर्व गॅलरीकडे परत जा (Back to Gallery)</button>
+      </div>
+
+      <div class="blog-hero" style="text-align: left; margin-bottom: 20px;">
+        <div style="font-size: 13px; color: var(--accent); font-weight: 700; margin-bottom: 6px;">${escapeHtml(item.category)} • ${isVideo ? '🎥 व्हिडिओ गॅलरी' : '📸 फोटो गॅलरी'}</div>
+        <h1 style="font-size: 32px; font-family: var(--font-serif);">${escapeHtml(item.title)}</h1>
+        <div class="blog-meta-bar" style="justify-content: flex-start;">
+          <span>👤 फोटोग्राफर / प्रतिनिधी: <b>${escapeHtml(item.submittedBy)}</b></span>
+          <span>📅 प्रकाशन दिनांक: ${new Date(item.publishedAt || item.createdAt).toLocaleDateString('mr-IN')}</span>
+        </div>
+      </div>
+
+      ${mediaBoxHtml}
+
+      ${item.description ? `<p style="font-size: 17px; line-height: 1.7; color: var(--text); margin-bottom: 24px;">${escapeHtml(item.description)}</p>` : ''}
+
+      ${associatedNewsObj ? `
+        <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 16px; display: flex; justify-content: space-between; align-items: center; margin-top: 24px;">
+          <div>
+            <div style="font-size: 12px; color: var(--accent); font-weight: 700;">संबंधित बातमी (Associated News Article)</div>
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary); margin-top: 2px;">${escapeHtml(associatedNewsObj.title)}</div>
+          </div>
+          <button class="btn-primary" style="padding: 8px 16px; font-size: 13px;" onclick="window.openArticle(${associatedNewsObj.id})">बातमी वाचा ›</button>
+        </div>
+      ` : ''}
+
+      ${Array.isArray(item.tags) && item.tags.length > 0 ? `
+        <div style="margin: 28px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <span style="font-size: 14px; font-weight: 700; color: var(--text-muted);">टॅग्ज:</span>
+          ${item.tags.map(t => `<span style="background: #f1f5f9; color: var(--primary); padding: 4px 10px; border-radius: 4px; font-size: 13px; border: 1px solid var(--border);">${escapeHtml(t)}</span>`).join('')}
+        </div>
+      ` : ''}
+
+      <div class="article-share-bar" style="margin-top: 40px; padding: 20px; background: var(--surface-alt); border-radius: 6px; border: 1px solid var(--border);">
+        <button class="share-btn" onclick="window.shareGalleryItem('${escapeHtml(item.title).replace(/'/g, "\\'")}', '${item._id}', '${escapeHtml(item.mediaUrl)}')">
+          🔗 हा गॅलरी घटक शेअर करा (Share Gallery Item)
+        </button>
+        <span style="font-size: 13px; color: var(--text-light);">वडगाव २४ फोटो आणि व्हिडिओ गॅलरी</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderDashboardGallerySection() {
+  const items = state.dashboardGalleryList || [];
+  return `
+    <div style="margin-top: 30px; border-top: 2px solid var(--border); padding-top: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 style="font-size: 18px; font-family: var(--font-serif); color: var(--primary);">📷 गॅलरी व्यवस्थापन (Gallery Management)</h3>
+        <button class="btn-primary" style="padding: 8px 16px; font-size: 13px;" onclick="window.openCreateGalleryModal()">+ नवीन गॅलरी घटक जोडा</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">येथून तुम्ही फोटो किंवा व्हिडिओ URL जोडून गॅलरी आयटम प्रकाशित करू शकता किंवा संबंधित बातमीशी जोडू शकता.</p>
+
+      <div style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px; background: #fff;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 1px solid var(--border); text-align: left;">
+              <th style="padding: 10px;">शीर्षक / कॅप्शन</th>
+              <th style="padding: 10px;">प्रकार</th>
+              <th style="padding: 10px;">श्रेणी</th>
+              <th style="padding: 10px;">स्थिती</th>
+              <th style="padding: 10px; text-align: right;">कृती</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.length === 0 ? `<tr><td colspan="5" style="padding: 20px; text-align: center; color: var(--text-light);">कोणतेही गॅलरी घटक उपलब्ध नाहीत.</td></tr>` : items.map(item => `
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px; font-weight: 600;">${escapeHtml(item.title)}</td>
+                <td style="padding: 10px;">${item.mediaType === 'video' ? '🎥 व्हिडिओ' : '📸 फोटो'}</td>
+                <td style="padding: 10px;">${escapeHtml(item.category)}</td>
+                <td style="padding: 10px;"><span style="padding: 2px 8px; border-radius: 4px; font-size: 11px; background: ${item.status === 'published' ? '#dcfce7; color: #16a34a;' : (item.status === 'draft' ? '#fef9c3; color: #ca8a04;' : '#f1f5f9; color: #64748b;')};">${item.status}</span></td>
+                <td style="padding: 10px; text-align: right; white-space: nowrap;">
+                  <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; margin-right: 4px;" onclick="window.editGalleryModal('${item._id}')">संपादित करा</button>
+                  <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; background: #fee2e2; color: #dc2626;" onclick="window.deleteGalleryItem('${item._id}')">हटवा</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
 function renderMainContent(filtered) {
+  if (state.activeTab === 'ब्लॉग') {
+    return renderBlogsPage();
+  }
+  if (state.activeTab === 'फोटो आणि व्हिडिओ') {
+    return renderGalleryPage();
+  }
   const isArchive = state.activeTab === 'संग्रह';
 
   if (isArchive) {
@@ -433,15 +952,24 @@ function renderMainContent(filtered) {
     `;
   }
 
-  const leadStory = filtered.length > 0 ? filtered[0] : null;
-  const leftNewsAll = filtered.slice(1, 6);
-  const col1 = leftNewsAll.slice(0, 2);
-  const leftOverflow = leftNewsAll.slice(2);
+  const published = filtered.filter(n => n.status === 'published');
+  const hiddenIds = state.homepageConfig.hiddenArticleIds || [];
+  const visiblePublished = published.filter(n => !hiddenIds.includes(n._id) && !hiddenIds.includes(n.id) && !hiddenIds.includes(String(n._id)) && !hiddenIds.includes(String(n.id)));
 
-  const rightNewsAll = filtered.slice(6);
-  const col3 = rightNewsAll.slice(0, 3);
-  const rightOverflow = rightNewsAll.slice(3);
+  let leadStory = null;
+  const leadId = state.homepageConfig.leadArticleId;
+  if (leadId) {
+    leadStory = visiblePublished.find(n => n._id === leadId || n.id === leadId || String(n._id) === String(leadId) || String(n.id) === String(leadId));
+  }
+  if (!leadStory && visiblePublished.length > 0) {
+    leadStory = visiblePublished[0];
+  }
 
+  const remaining = visiblePublished.filter(n => leadStory && (n._id !== leadStory._id && n.id !== leadStory.id && String(n._id) !== String(leadStory._id) && String(n.id) !== String(leadStory.id)));
+  const col1 = remaining.slice(0, 2);
+  const leftOverflow = remaining.slice(2, 5);
+  const col3 = remaining.slice(5, 8);
+  const rightOverflow = remaining.slice(8);
   const allOverflow = [...leftOverflow, ...rightOverflow];
 
   return `
@@ -545,6 +1073,59 @@ function renderModalContent() {
       </div>
       <button class="btn-primary" onclick="window.submitAuth()">प्रवेश करा (Login)</button>
     `;
+  } else if (state.currentModal === 'share-panel') {
+    title = 'शेअर करा (Unified Social Sharing)';
+    const s = state.shareData || {};
+    const shareUrl = s.url || window.location.href;
+    const shareTitle = s.title || 'वडगाव २४ डिजिटल वृत्तपत्र';
+    const shareText = s.text || shareTitle;
+    const shareImg = s.imageUrl || '';
+
+    bodyHtml = `
+      <div style="padding: 8px;">
+        ${shareImg ? `<img src="${shareImg}" alt="" style="width: 100%; height: 180px; object-fit: cover; border-radius: 6px; margin-bottom: 16px;" loading="lazy" />` : ''}
+        <h3 style="font-family: var(--font-serif); font-size: 18px; margin-bottom: 8px; color: var(--primary);">${escapeHtml(shareTitle)}</h3>
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 16px;">${escapeHtml(shareText.substring(0, 140))}...</p>
+
+        <div class="form-group">
+          <label>शेअर करण्यायोग्य स्थिर लिंक (Canonical Shareable URL):</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="shareUrlInput" value="${escapeHtml(shareUrl)}" readonly style="background: var(--surface-alt); font-size: 13px;" />
+            <button class="btn-primary" style="padding: 8px 16px; font-size: 13px; white-space: nowrap;" onclick="window.copyShareLink()">📋 कॉपी करा</button>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+          <label style="display: block; font-weight: 700; margin-bottom: 10px; font-size: 14px;">सोशल मीडिया प्लॅटफॉर्म्स (Platforms):</label>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+            <a href="https://api.whatsapp.com/send?text=${encodeURIComponent(shareTitle + '\n\n' + shareUrl)}" target="_blank" rel="noopener noreferrer" class="share-platform-btn whatsapp-btn">
+              💬 WhatsApp वर पाठवा
+            </a>
+            <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}" target="_blank" rel="noopener noreferrer" class="share-platform-btn facebook-btn">
+              📘 Facebook वर शेअर करा
+            </a>
+            <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(shareTitle)}&url=${encodeURIComponent(shareUrl)}" target="_blank" rel="noopener noreferrer" class="share-platform-btn x-btn">
+              𝕏 (Twitter) वर पोस्ट करा
+            </a>
+            <a href="https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareTitle)}" target="_blank" rel="noopener noreferrer" class="share-platform-btn telegram-btn">
+              ✈️ Telegram वर पाठवा
+            </a>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 12px;">
+          <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px; color: var(--primary);">📸 Instagram / इतर ॲप्ससाठी:</div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Instagram वर थेट स्वयंचलित पोस्टिंग समर्थित नाही. खालील बटण दाबून कॅप्शन व लिंक संपूर्ण कॉपी करा.</p>
+          <button class="btn-secondary" style="width: 100%; font-size: 12px; padding: 6px;" onclick="window.copyFullShareMessage('${escapeHtml(shareTitle).replace(/'/g, "\\'")}', '${escapeHtml(shareUrl)}')">📋 कॅप्शन आणि लिंक संपूर्ण कॉपी करा</button>
+        </div>
+
+        ${navigator.share ? `
+          <div style="margin-top: 20px; text-align: center;">
+            <button class="btn-primary" style="width: 100%; background: #0f172a;" onclick="window.triggerNativeShare('${escapeHtml(shareTitle).replace(/'/g, "\\'")}', '${escapeHtml(shareText).replace(/'/g, "\\'")}', '${escapeHtml(shareUrl)}')">📱 मोबाईल नेटिव्ह शेअर (Native Share)</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
   } else if (state.currentModal === 'password-reset') {
     title = 'पासवर्ड बदलणे बंधनकारक आहे (Mandatory Password Reset)';
     const pForm = state.passwordResetForm;
@@ -565,7 +1146,72 @@ function renderModalContent() {
       </div>
       <button class="btn-primary" onclick="window.submitPasswordReset()">🔒 पासवर्ड बदला (Change Password)</button>
     `;
-  } else if (state.currentModal === 'editorial-dashboard') {
+  } else if (state.currentModal === 'homepage-curation') {
+    title = 'मुख्यपृष्ठ व्यवस्थापन व क्युरेशन (Homepage Curation & Placement)';
+    const publishedList = state.newsList.filter(n => n.status === 'published');
+    const cfg = state.homepageConfig || {};
+    const hiddenSet = new Set(cfg.hiddenArticleIds || []);
+    const featuredSet = new Set(cfg.featuredArticleIds || []);
+
+    bodyHtml = `
+      <div style="padding: 16px;">
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;">
+          येथून तुम्ही मुख्य बातमी (Lead Story), वैशिष्ट्यपूर्ण बातम्या (Featured Stories), श्रेणी विभाग रचना (Category Sections) आणि दृश्यमानता व्यवस्थापित करू शकता.
+        </p>
+
+        <!-- 1. Lead Story Selection -->
+        <div class="form-group">
+          <label><b>⭐ मुख्य बातमी (Lead Story):</b></label>
+          <select id="curation-lead-select" class="dashboard-select" style="width: 100%; padding: 10px;">
+            <option value="">-- स्वयंचलित (Auto: Latest Published) --</option>
+            ${publishedList.map(n => `<option value="${n._id || n.id}" ${String(cfg.leadArticleId) === String(n._id || n.id) ? 'selected' : ''}>${escapeHtml(n.title)} (${n.location || 'स्थानिक'})</option>`).join('')}
+          </select>
+          <small style="color: var(--text-light); display: block; margin-top: 4px;">टीप: मुख्य बातमीसाठी कव्हर फोटो आणि किमान २० अक्षरांचा मजकूर असणे बंधनकारक आहे.</small>
+        </div>
+
+        <!-- 2. Featured Stories Selection -->
+        <div class="form-group" style="margin-top: 20px;">
+          <label><b>📌 वैशिष्ट्यपूर्ण बातम्या (Featured Stories):</b></label>
+          <div style="max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; padding: 10px; background: var(--surface-alt);">
+            ${publishedList.map(n => {
+              const isFeat = featuredSet.has(n._id) || featuredSet.has(n.id) || featuredSet.has(String(n._id)) || featuredSet.has(String(n.id));
+              return `
+                <label style="display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; cursor: pointer;">
+                  <input type="checkbox" class="curation-featured-checkbox" value="${n._id || n.id}" ${isFeat ? 'checked' : ''} />
+                  <span><b>${escapeHtml(n.title)}</b> (${escapeHtml(n.category)})</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 3. Homepage Visibility & Hiding -->
+        <h4 style="margin-top: 24px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">📰 मुख्यपृष्ठ दृश्यमानता (Visibility / Hiding)</h4>
+        <div style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; padding: 12px; background: var(--surface-alt);">
+          ${publishedList.length === 0 ? '<p>कोणत्याही प्रकाशित बातम्या उपलब्ध नाहीत.</p>' : publishedList.map(n => {
+            const isHidden = hiddenSet.has(n._id) || hiddenSet.has(n.id) || hiddenSet.has(String(n._id)) || hiddenSet.has(String(n.id));
+            return `
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); background: #fff; margin-bottom: 4px; border-radius: 3px;">
+                <div>
+                  <b style="font-size: 13px;">${escapeHtml(n.title)}</b>
+                  <div style="font-size: 11px; color: var(--text-light);">${escapeHtml(n.category)} | ${escapeHtml(n.date)}</div>
+                </div>
+                <div>
+                  <label style="font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; color: var(--danger);">
+                    <input type="checkbox" class="curation-hide-checkbox" value="${n._id || n.id}" ${isHidden ? 'checked' : ''} /> मुख्यपृष्ठावरून लपवा
+                  </label>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div style="margin-top: 24px; display: flex; gap: 12px; justify-content: flex-end;">
+          <button class="btn-secondary" onclick="window.closeModal()">रद्द करा</button>
+          <button class="btn-primary" onclick="window.saveHomepageConfig()">💾 बदल जतन करा (Save Configuration)</button>
+        </div>
+      </div>
+    `;
     title = `संपादकीय डॅशबोर्ड - ${escapeHtml(state.currentUser.name)} (${escapeHtml(state.currentUser.role)})`;
     const stats = state.dashboardStats;
     const catList = ['सर्व', 'स्थानिक', 'कोल्हापूर', 'हवामान', 'शेतकरी/कृषी', 'राजकारण', 'विशेष बातमी', 'इतर'];
@@ -592,9 +1238,17 @@ function renderModalContent() {
           <div class="stat-value">${stats.totalPublished}</div>
           <div class="stat-label">प्रकाशित (Published)</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-value">${stats.publishedLast24h}</div>
-          <div class="stat-label">गेल्या २४ तासांत</div>
+        <div class="stat-card" style="border-left: 4px solid #f59e0b;">
+          <div class="stat-value">${stats.pending || 0}</div>
+          <div class="stat-label">प्रलंबित / प्राप्त (Pending Inbox)</div>
+        </div>
+        <div class="stat-card" style="border-left: 4px solid #3b82f6;">
+          <div class="stat-value">${stats.approved || 0}</div>
+          <div class="stat-label">मंजूर (Approved)</div>
+        </div>
+        <div class="stat-card" style="border-left: 4px solid #ef4444;">
+          <div class="stat-value">${stats.rejected || 0}</div>
+          <div class="stat-label">नाकारले (Rejected)</div>
         </div>
         <div class="stat-card draft-stat">
           <div class="stat-value">${stats.drafts}</div>
@@ -613,6 +1267,8 @@ function renderModalContent() {
       <!-- Quick Action Toolbar -->
       <div class="dashboard-toolbar">
         <button class="btn-primary" onclick="window.openCreateNewsForm()">📝 नवीन बातमी तयार करा</button>
+        <button class="btn-secondary" style="background: #0f172a; color: #fff;" onclick="window.openHomepageCuration()">📰 मुख्यपृष्ठ व्यवस्थापन</button>
+        <button class="btn-secondary" style="background: #0284c7; color: #fff;" onclick="window.triggerManualScrape()">🔄 नवीन बातम्या आणा (Fetch Scraper)</button>
         ${state.currentUser.role === 'admin' ? `<button class="btn-secondary" style="background: #1e293b; color: #fff;" onclick="window.openManageUsers()">👥 युजर व्यवस्थापन (Manage Users)</button>` : ''}
         <button class="btn-secondary" onclick="window.closeModal()">📁 पोर्टल पहा</button>
         <button class="btn-secondary" style="background: #dc2626; color: #fff; margin-left: auto;" onclick="window.submitLogout()">🚪 लॉगआउट</button>
@@ -623,6 +1279,9 @@ function renderModalContent() {
         <div class="status-tabs">
           <button class="status-tab ${state.dashboardFilterStatus === 'all' ? 'active' : ''}" onclick="window.setDashboardFilterStatus('all')">सर्व (${state.dashboardNewsList.length})</button>
           <button class="status-tab ${state.dashboardFilterStatus === 'published' ? 'active' : ''}" onclick="window.setDashboardFilterStatus('published')">प्रकाशित</button>
+          <button class="status-tab ${state.dashboardFilterStatus === 'pending' ? 'active' : ''}" onclick="window.setDashboardFilterStatus('pending')">प्रलंबित/प्राप्त (${stats.pending || 0})</button>
+          <button class="status-tab ${state.dashboardFilterStatus === 'approved' ? 'active' : ''}" onclick="window.setDashboardFilterStatus('approved')">मंजूर (${stats.approved || 0})</button>
+          <button class="status-tab ${state.dashboardFilterStatus === 'rejected' ? 'active' : ''}" onclick="window.setDashboardFilterStatus('rejected')">नाकारले (${stats.rejected || 0})</button>
           <button class="status-tab ${state.dashboardFilterStatus === 'draft' ? 'active' : ''}" onclick="window.setDashboardFilterStatus('draft')">ड्राफ्ट (${stats.drafts})</button>
           <button class="status-tab ${state.dashboardFilterStatus === 'archived' ? 'active' : ''}" onclick="window.setDashboardFilterStatus('archived')">संग्रहित</button>
         </div>
@@ -643,7 +1302,7 @@ function renderModalContent() {
               <tr>
                 <th>शीर्षक (Headline)</th>
                 <th>श्रेणी / स्थान</th>
-                <th>लेखक / क्रेडिट्स</th>
+                <th>लेखक / स्त्रोत</th>
                 <th>दिनांक</th>
                 <th>स्थिती (Status)</th>
                 <th>कृती (Actions)</th>
@@ -651,19 +1310,45 @@ function renderModalContent() {
             </thead>
             <tbody>
               ${displayed.map(n => {
-                const statusBadge = n.status === 'draft' ? '<span class="badge badge-draft">ड्राफ्ट (Draft)</span>' : (n.status === 'archived' ? '<span class="badge badge-archive">संग्रहित</span>' : '<span class="badge badge-published">प्रकाशित</span>');
+                let statusBadge = '<span class="badge badge-published">प्रकाशित</span>';
+                if (n.status === 'draft') statusBadge = '<span class="badge badge-draft">ड्राफ्ट (Draft)</span>';
+                else if (n.status === 'archived') statusBadge = '<span class="badge badge-archive">संग्रहित</span>';
+                else if (n.status === 'pending') statusBadge = '<span class="badge" style="background: #f59e0b; color: #fff;">प्रलंबित (Pending)</span>';
+                else if (n.status === 'approved') statusBadge = '<span class="badge" style="background: #3b82f6; color: #fff;">मंजूर (Approved)</span>';
+                else if (n.status === 'rejected') statusBadge = `<span class="badge" style="background: #ef4444; color: #fff;" title="${escapeHtml(n.rejectionReason || '')}">नाकारले (Rejected)</span>`;
+
+                const docId = n._id || n.id;
                 return `
                   <tr>
-                    <td><b>${escapeHtml(n.title)}</b></td>
+                    <td>
+                      <b>${escapeHtml(n.title)}</b>
+                      ${n.sourceLink ? `<br><a href="${escapeHtml(n.sourceLink)}" target="_blank" style="font-size: 11px; color: #2563eb; text-decoration: underline;">🔗 मूळ स्त्रोत (Source)</a>` : ''}
+                      ${n.rejectionReason ? `<br><span style="font-size: 11px; color: #dc2626;">कारण: ${escapeHtml(n.rejectionReason)}</span>` : ''}
+                    </td>
                     <td>${escapeHtml(n.category || 'स्थानिक')} | ${escapeHtml(n.location)}</td>
                     <td>${escapeHtml(n.credits || state.currentUser.name)}</td>
                     <td>${escapeHtml(n.date)}</td>
                     <td>${statusBadge}</td>
                     <td>
-                      <div style="display: flex; gap: 6px;">
+                      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                         <button class="btn-action" onclick="window.openEditNewsForm(${n.id})">✏️ एडिट</button>
-                        ${n.status === 'draft' ? `<button class="btn-action btn-publish-action" onclick="window.publishDraftNow(${n.id})">🚀 पब्लिश</button>` : ''}
-                        <button class="btn-action" onclick="window.openArticle(${n.id}); window.closeModal();">👁️ पाहा</button>
+                        ${n.status === 'pending' ? `
+                          <button class="btn-action" style="background: #10b981; color: #fff;" onclick="window.approveNews('${docId}')">✅ मंजूर</button>
+                          <button class="btn-action" style="background: #ef4444; color: #fff;" onclick="window.rejectNews('${docId}')">❌ नाकार</button>
+                          <button class="btn-action btn-publish-action" onclick="window.publishNewsItem('${docId}')">🚀 पब्लिश</button>
+                        ` : ''}
+                        ${n.status === 'approved' ? `
+                          <button class="btn-action btn-publish-action" onclick="window.publishNewsItem('${docId}')">🚀 पब्लिश</button>
+                        ` : ''}
+                        ${n.status === 'rejected' ? `
+                          <button class="btn-action" style="background: #3b82f6; color: #fff;" onclick="window.approveNews('${docId}')">🔄 पुनर्वलोकन</button>
+                        ` : ''}
+                        ${n.status === 'draft' ? `
+                          <button class="btn-action btn-publish-action" onclick="window.publishDraftNow(${n.id})">🚀 पब्लिश</button>
+                        ` : ''}
+                        ${n.status === 'published' ? `
+                          <button class="btn-action" onclick="window.openArticle(${n.id}); window.closeModal();">👁️ पाहा</button>
+                        ` : ''}
                       </div>
                     </td>
                   </tr>
@@ -677,6 +1362,115 @@ function renderModalContent() {
             </div>
           ` : ''}
         `}
+      </div>
+
+      <!-- Blog Management Section inside Dashboard -->
+      ${renderDashboardBlogsSection()}
+
+      <!-- Gallery Management Section inside Dashboard -->
+      ${renderDashboardGallerySection()}
+    `;
+  } else if (state.currentModal === 'create-gallery') {
+    title = state.galleryEditorForm.id ? 'गॅलरी घटक संपादित करा (Edit Gallery Item)' : 'नवीन गॅलरी घटक जोडा (Add Gallery Item)';
+    const f = state.galleryEditorForm;
+    const publishedNewsList = state.dashboardNewsList || state.newsList || [];
+
+    bodyHtml = `
+      <div class="form-group">
+        <label>शीर्षक किंवा कॅप्शन (Title / Caption)*:</label>
+        <input type="text" value="${escapeHtml(f.title)}" oninput="state.galleryEditorForm.title = this.value" placeholder="उदा. नगरपरिषद भूमिपूजन सोहळा..." />
+      </div>
+      <div class="form-group">
+        <label>सविस्तर वर्णन (Description - Optional):</label>
+        <textarea oninput="state.galleryEditorForm.description = this.value" placeholder="फोटो किंवा व्हिडिओ बद्दल माहिती...">${escapeHtml(f.description)}</textarea>
+      </div>
+      <div class="form-group">
+        <label>मीडिया प्रकार (Media Type):</label>
+        <select onchange="state.galleryEditorForm.mediaType = this.value">
+          <option value="image" ${f.mediaType === 'image' ? 'selected' : ''}>📸 फोटो (Image URL)</option>
+          <option value="video" ${f.mediaType === 'video' ? 'selected' : ''}>🎥 व्हिडिओ (YouTube / Vimeo URL)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>मीडिया URL (Media URL - HTTPS Image or Video Link)*:</label>
+        <input type="text" value="${escapeHtml(f.mediaUrl)}" oninput="state.galleryEditorForm.mediaUrl = this.value" placeholder="https://images.unsplash.com/... किंवा YouTube URL" />
+      </div>
+      <div class="form-group">
+        <label>थंबनेल URL (Thumbnail URL for video - Optional):</label>
+        <input type="text" value="${escapeHtml(f.thumbnailUrl)}" oninput="state.galleryEditorForm.thumbnailUrl = this.value" placeholder="https://..." />
+      </div>
+      <div class="form-group">
+        <label>श्रेणी (Category):</label>
+        <select onchange="state.galleryEditorForm.category = this.value">
+          <option value="स्थानिक कार्यक्रम" ${f.category === 'स्थानिक कार्यक्रम' ? 'selected' : ''}>स्थानिक कार्यक्रम</option>
+          <option value="छत्रपती शिवाजी महाराज चौक" ${f.category === 'छत्रपती शिवाजी महाराज चौक' ? 'selected' : ''}>छत्रपती शिवाजी महाराज चौक</option>
+          <option value="कोल्हापूर" ${f.category === 'कोल्हापूर' ? 'selected' : ''}>कोल्हापूर</option>
+          <option value="हवामान" ${f.category === 'हवामान' ? 'selected' : ''}>हवामान</option>
+          <option value="सांस्कृतिक" ${f.category === 'सांस्कृतिक' ? 'selected' : ''}>सांस्कृतिक</option>
+          <option value="इतर" ${f.category === 'इतर' ? 'selected' : ''}>इतर</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>संबंधित बातमी निवडा (Associated News - Optional):</label>
+        <select onchange="state.galleryEditorForm.associatedNewsId = this.value">
+          <option value="">-- कोणतीही बातमी जोडलेली नाही (Standalone) --</option>
+          ${publishedNewsList.map(n => `<option value="${n._id || n.id}" ${String(f.associatedNewsId) === String(n._id || n.id) ? 'selected' : ''}>${escapeHtml(n.title)} (${n.location || 'स्थानिक'})</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>टॅग्ज (Tags - comma separated):</label>
+        <input type="text" value="${escapeHtml(f.tags)}" oninput="state.galleryEditorForm.tags = this.value" placeholder="उदा. वडगाव, कार्यक्रम, उत्सव" />
+      </div>
+      ${state.galleryMsg ? `<div class="success-msg">${state.galleryMsg}</div>` : ''}
+      <div style="display: flex; gap: 12px; margin-top: 20px;">
+        <button class="btn-secondary" style="flex: 1; background: #e2e8f0; color: #1e293b;" onclick="window.submitGalleryForm('draft')">💾 ड्राफ्ट सेव्ह करा</button>
+        <button class="btn-primary" style="flex: 1;" onclick="window.submitGalleryForm('published')">🚀 पब्लिश करा</button>
+      </div>
+      <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 10px; display: flex; justify-content: flex-end;">
+        <button class="btn-secondary" style="background: #475569; color: #fff; padding: 6px 12px; font-size: 12px;" onclick="window.openEditorialDashboard()">⬅️ डॅशबोर्डवर परत जा</button>
+      </div>
+    `;
+  } else if (state.currentModal === 'create-blog') {
+    title = state.blogEditorForm.id ? 'ब्लॉग लेख संपादित करा (Edit Blog)' : 'नवीन ब्लॉग लेख लिहा (Write New Blog)';
+    const f = state.blogEditorForm;
+    bodyHtml = `
+      <div class="form-group">
+        <label>ब्लॉग शीर्षक (Title)*:</label>
+        <input type="text" value="${escapeHtml(f.title)}" oninput="state.blogEditorForm.title = this.value" placeholder="ब्लॉगचे आकर्षक शीर्षक..." />
+      </div>
+      <div class="form-group">
+        <label>थोडक्यात सारांश / Excerpt:</label>
+        <textarea oninput="state.blogEditorForm.excerpt = this.value" placeholder="ब्लॉगची छोटी प्रस्तावना वा सारांश...">${escapeHtml(f.excerpt)}</textarea>
+      </div>
+      <div class="form-group">
+        <label>मुख्य मजकूर (Main Content - Paragraphs, Headings)*:</label>
+        <textarea style="min-height: 200px;" oninput="state.blogEditorForm.content = this.value" placeholder="ब्लॉगचा सविस्तर मजकूर लिहा...">${escapeHtml(f.content)}</textarea>
+      </div>
+      <div class="form-group">
+        <label>कव्हर फोटो URL (Cover Image URL):</label>
+        <input type="text" value="${escapeHtml(f.coverImage)}" oninput="state.blogEditorForm.coverImage = this.value" placeholder="https://images.unsplash.com/..." />
+      </div>
+      <div class="form-group">
+        <label>श्रेणी (Category):</label>
+        <select onchange="state.blogEditorForm.category = this.value">
+          <option value="संपादकीय" ${f.category === 'संपादकीय' ? 'selected' : ''}>संपादकीय</option>
+          <option value="तंत्रज्ञान व मीडिया" ${f.category === 'तंत्रज्ञान व मीडिया' ? 'selected' : ''}>तंत्रज्ञान व मीडिया</option>
+          <option value="साहित्य" ${f.category === 'साहित्य' ? 'selected' : ''}>साहित्य</option>
+          <option value="संस्कृती" ${f.category === 'संस्कृती' ? 'selected' : ''}>संस्कृती</option>
+          <option value="इतर" ${f.category === 'इतर' ? 'selected' : ''}>इतर</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>टॅग्ज (Tags - comma separated):</label>
+        <input type="text" value="${escapeHtml(f.tags)}" oninput="state.blogEditorForm.tags = this.value" placeholder="उदा. पेठ वडगाव, इतिहास, विकास" />
+      </div>
+      ${state.blogMsg ? `<div class="success-msg">${state.blogMsg}</div>` : ''}
+      <div style="display: flex; gap: 12px; margin-top: 20px;">
+        <button class="btn-secondary" style="flex: 1; background: #e2e8f0; color: #1e293b;" onclick="window.submitBlogForm('draft')">💾 ड्राफ्ट सेव्ह करा (Save as Draft)</button>
+        <button class="btn-primary" style="flex: 1;" onclick="window.submitBlogForm('published')">🚀 पब्लिश करा (Publish Blog)</button>
+      </div>
+      <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 10px; display: flex; justify-content: flex-end;">
+        <button class="btn-secondary" style="background: #475569; color: #fff; padding: 6px 12px; font-size: 12px;" onclick="window.openEditorialDashboard()">⬅️ डॅशबोर्डवर परत जा</button>
       </div>
     `;
   } else if (state.currentModal === 'create-news') {
@@ -991,55 +1785,71 @@ window.loadMoreArchive = () => {
   setState({ archiveLimit: state.archiveLimit + 10 });
 };
 
-window.shareArticle = async (title, id) => {
-  const shareUrl = `${window.location.origin}${window.location.pathname}#article-${id}`;
-  const shareData = {
-    title: title,
-    text: `${title} - पेठ वडगाव आणि कोल्हापूर ताज्या घडामोडी | वडगाव २४`,
-    url: shareUrl
-  };
-  try {
-    if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-        return;
-      } catch (nativeErr) {
-        if (nativeErr.name === 'AbortError') {
-          return;
-        }
-        console.warn('Native share failed, falling back to copy:', nativeErr);
-      }
-    }
+window.shareArticle = (title, id) => {
+  const shareUrl = `${window.location.origin}/news/${id}`;
+  const article = state.newsList.find(n => n.id === id);
+  const img = article ? article.image : '';
+  window.openShareModal(title, `${title} - पेठ वडगाव आणि कोल्हापूर ताज्या घडामोडी | वडगाव २४`, shareUrl, img);
+};
 
+window.shareBlog = (title, slug) => {
+  const shareUrl = `${window.location.origin}/blog/${slug}`;
+  const blog = (state.blogsList || []).find(b => b.slug === slug);
+  const img = blog ? blog.coverImage : '';
+  window.openShareModal(title, `${title} - विचार व संपादकीय मंच | वडगाव २४`, shareUrl, img);
+};
+
+window.shareGalleryItem = (title, id, mediaUrl) => {
+  const shareUrl = `${window.location.origin}/gallery/${id}`;
+  window.openShareModal(title, `${title} - फोटो आणि व्हिडिओ गॅलरी | वडगाव २४`, shareUrl, mediaUrl);
+};
+
+window.openShareModal = (title, text, url, imageUrl) => {
+  setState({ currentModal: 'share-panel', shareData: { title, text, url, imageUrl } });
+};
+
+window.copyShareLink = async () => {
+  const input = document.getElementById('shareUrlInput');
+  if (!input) return;
+  try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(shareUrl);
-      alert('बातमीची लिंक क्लिपबोर्डवर यशस्वीपणे कॉपी केली आहे! (Link Copied)');
+      await navigator.clipboard.writeText(input.value);
+    } else {
+      input.select();
+      document.execCommand('copy');
+    }
+    alert('शेअर लिंक क्लिपबोर्डवर यशस्वीपणे कॉपी झाली आहे!');
+  } catch (e) {
+    alert(`लिंक: ${input.value}`);
+  }
+};
+
+window.copyFullShareMessage = async (title, url) => {
+  const msg = `${title}\n\n${url}\n\nवडगाव २४ डिजिटल वृत्तपत्र`;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(msg);
     } else {
       const textArea = document.createElement('textarea');
-      textArea.value = shareUrl;
-      textArea.style.position = 'fixed';
-      textArea.style.top = '0';
-      textArea.style.left = '0';
-      textArea.style.opacity = '0';
+      textArea.value = msg;
       document.body.appendChild(textArea);
-      textArea.focus();
       textArea.select();
-      try {
-        const successful = document.execCommand('copy');
-        document.body.removeChild(textArea);
-        if (successful) {
-          alert('बातमीची लिंक क्लिपबोर्डवर यशस्वीपणे कॉपी केली आहे! (Link Copied)');
-        } else {
-          alert(`शेअर लिंक: ${shareUrl}`);
-        }
-      } catch (err) {
-        document.body.removeChild(textArea);
-        alert(`शेअर लिंक: ${shareUrl}`);
-      }
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
     }
-  } catch (err) {
-    console.warn('Share error:', err);
-    alert(`शेअर लिंक: ${shareUrl}`);
+    alert('कॅप्शन आणि लिंक क्लिपबोर्डवर कॉपी झाले!');
+  } catch (e) {
+    alert(msg);
+  }
+};
+
+window.triggerNativeShare = async (title, text, url) => {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text, url });
+    } catch (e) {
+      if (e.name !== 'AbortError') console.error(e);
+    }
   }
 };
 
@@ -1057,10 +1867,20 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-window.switchTab = (tab) => setState({ activeTab: tab, isSidebarOpen: false });
+window.switchTab = (tab) => {
+  if (tab === 'ब्लॉग') {
+    window.navigateToBlogs();
+  } else {
+    setState({ activeTab: tab, isSidebarOpen: false, selectedBlog: null });
+  }
+};
 window.toggleSidebar = () => setState({ isSidebarOpen: !state.isSidebarOpen });
 window.selectSidebarTab = (tab) => {
-  setState({ activeTab: tab, isSidebarOpen: false });
+  if (tab === 'ब्लॉग') {
+    window.navigateToBlogs();
+  } else {
+    setState({ activeTab: tab, isSidebarOpen: false, selectedBlog: null });
+  }
 };
 
 window.openArticle = (id) => {
@@ -1077,16 +1897,19 @@ window.openEditorialDashboard = async () => {
     return;
   }
   try {
-    const [statsRes, newsRes] = await Promise.all([
+    const [statsRes, newsRes, blogsRes] = await Promise.all([
       apiFetch(`${API_BASE}/api/dashboard/stats`),
-      apiFetch(`${API_BASE}/api/dashboard/news`)
+      apiFetch(`${API_BASE}/api/dashboard/news`),
+      apiFetch(`${API_BASE}/api/dashboard/blogs`)
     ]);
     const statsJson = await statsRes.json();
     const newsJson = await newsRes.json();
+    const blogsJson = await blogsRes.json();
     if (statsJson.success && newsJson.success) {
       setState({
         dashboardStats: statsJson.stats,
         dashboardNewsList: newsJson.data,
+        dashboardBlogsList: blogsJson.success ? blogsJson.data : [],
         currentModal: 'editorial-dashboard',
         editingArticle: null,
         newsMsg: ''
@@ -1426,6 +2249,126 @@ window.addNewUser = async () => {
   }
 };
 
+window.approveNews = async (id) => {
+  try {
+    const res = await apiFetch(`${API_BASE}/api/news/${id}/approve`, { method: 'POST' });
+    const json = await res.json();
+    if (json.success) {
+      state.dashboardNewsList = json.newsList;
+      const statsRes = await apiFetch(`${API_BASE}/api/dashboard/stats`);
+      const statsJson = await statsRes.json();
+      if (statsJson.success) state.dashboardStats = statsJson.stats;
+      render();
+      alert('बातमी यशस्वीरित्या मंजूर केली गेली!');
+    } else {
+      alert(json.message || 'त्रुटी आली.');
+    }
+  } catch (err) {
+    alert('सर्व्हर कनेक्शन त्रुटी.');
+  }
+};
+
+window.rejectNews = async (id) => {
+  const reason = prompt('बातमी नाकारण्याचे कारण प्रविष्ट करा (Rejection Reason):', 'संपादकीय निकषांशी जुळत नाही');
+  if (reason === null) return;
+  try {
+    const res = await apiFetch(`${API_BASE}/api/news/${id}/reject`, {
+      method: 'POST',
+      body: { rejectionReason: reason }
+    });
+    const json = await res.json();
+    if (json.success) {
+      state.dashboardNewsList = json.newsList;
+      const statsRes = await apiFetch(`${API_BASE}/api/dashboard/stats`);
+      const statsJson = await statsRes.json();
+      if (statsJson.success) state.dashboardStats = statsJson.stats;
+      render();
+      alert('बातमी नाकारली गेली.');
+    } else {
+      alert(json.message || 'त्रुटी आली.');
+    }
+  } catch (err) {
+    alert('सर्व्हर कनेक्शन त्रुटी.');
+  }
+};
+
+window.publishNewsItem = async (id) => {
+  try {
+    const res = await apiFetch(`${API_BASE}/api/news/${id}/publish`, { method: 'POST' });
+    const json = await res.json();
+    if (json.success) {
+      state.dashboardNewsList = json.newsList;
+      const statsRes = await apiFetch(`${API_BASE}/api/dashboard/stats`);
+      const statsJson = await statsRes.json();
+      if (statsJson.success) state.dashboardStats = statsJson.stats;
+      render();
+      alert('बातमी यशस्वीरित्या प्रकाशित केली गेली!');
+    } else {
+      alert(json.message || 'त्रुटी आली.');
+    }
+  } catch (err) {
+    alert('सर्व्हर कनेक्शन त्रुटी.');
+  }
+};
+
+window.triggerManualScrape = async () => {
+  try {
+    const res = await apiFetch(`${API_BASE}/api/scrape`, { method: 'POST' });
+    const json = await res.json();
+    if (json.success) {
+      state.dashboardNewsList = json.data;
+      const statsRes = await apiFetch(`${API_BASE}/api/dashboard/stats`);
+      const statsJson = await statsRes.json();
+      if (statsJson.success) state.dashboardStats = statsJson.stats;
+      render();
+      alert('स्क्रॅपर द्वारे नवीन बातम्या यशस्वीरित्या प्राप्त झाल्या (इनबॉक्समध्ये समाविष्ट)!');
+    } else {
+      alert(json.message || 'स्क्रॅपर चालू करण्यात त्रुटी.');
+    }
+  } catch (err) {
+    alert('सर्व्हर कनेक्शन त्रुटी.');
+  }
+};
+
+window.openHomepageCuration = () => {
+  setState({ currentModal: 'homepage-curation' });
+};
+
+window.saveHomepageConfig = async () => {
+  const leadSelect = document.getElementById('curation-lead-select');
+  const leadArticleId = leadSelect ? leadSelect.value : null;
+
+  const checkboxes = document.querySelectorAll('.curation-hide-checkbox');
+  const hiddenArticleIds = [];
+  checkboxes.forEach(cb => {
+    if (cb.checked) {
+      hiddenArticleIds.push(cb.value);
+    }
+  });
+
+  try {
+    const res = await apiFetch(`${API_BASE}/api/homepage/config`, {
+      method: 'POST',
+      body: {
+        leadArticleId: leadArticleId || null,
+        hiddenArticleIds,
+        featuredArticleIds: state.homepageConfig.featuredArticleIds || [],
+        categorySections: state.homepageConfig.categorySections || {}
+      }
+    });
+    const json = await res.json();
+    if (json.success) {
+      state.homepageConfig = json.data;
+      setState({ currentModal: 'editorial-dashboard' });
+      alert('मुख्यपृष्ठ रचना यशस्वीरित्या जतन केली गेली!');
+    } else {
+      alert(json.message || 'जतन करताना त्रुटी आली.');
+    }
+  } catch (err) {
+    alert('सर्व्हर कनेक्शन त्रुटी.');
+  }
+};
+
 window.closeModal = () => {
   if (state.currentUser && state.currentUser.passwordResetRequired) {
     alert('पासवर्ड बदलणे बंधनकारक आहे. तुम्ही ही विंडो बंद करू शकत नाही.');
@@ -1447,6 +2390,275 @@ window.closeModalOnOutside = (e) => {
   }
 };
 
+window.navigateToBlogs = () => {
+  window.location.hash = '#blogs';
+  setState({ activeTab: 'ब्लॉग', selectedBlog: null, selectedArticle: null, currentModal: null });
+  fetchBlogs();
+};
+
+window.openBlog = (slug) => {
+  window.location.hash = `#blog/${slug}`;
+  fetchSingleBlog(slug);
+};
+
+window.setBlogCategory = (cat) => {
+  setState({ blogCategoryFilter: cat });
+  fetchBlogs();
+};
+
+window.handleBlogSearch = (val) => {
+  setState({ blogSearchQuery: val });
+  fetchBlogs();
+};
+
+window.clearBlogSearch = () => {
+  setState({ blogSearchQuery: '' });
+  fetchBlogs();
+};
+
+window.shareBlog = async (title, slug) => {
+  const shareUrl = `${window.location.origin}${window.location.pathname}#blog/${slug}`;
+  const shareData = {
+    title: title,
+    text: `${title} - विचार व संपादकीय मंच | वडगाव २४`,
+    url: shareUrl
+  };
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData);
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      alert('ब्लॉग लेख लिंक क्लिपबोर्डवर कॉपी केली आहे!');
+    }
+  } catch (err) {
+    console.error('Share failed:', err);
+  }
+};
+
+window.openCreateBlogModal = () => {
+  setState({
+    currentModal: 'create-blog',
+    blogEditorForm: { id: null, title: '', excerpt: '', content: '', coverImage: '', category: 'संपादकीय', tags: '', status: 'published' },
+    blogMsg: ''
+  });
+};
+
+window.editBlogModal = (id) => {
+  const blog = state.dashboardBlogsList.find(b => b._id === id || b.slug === id);
+  if (!blog) return;
+  setState({
+    currentModal: 'create-blog',
+    blogEditorForm: {
+      id: blog._id || blog.slug,
+      title: blog.title || '',
+      excerpt: blog.excerpt || '',
+      content: blog.content || '',
+      coverImage: blog.coverImage || '',
+      category: blog.category || 'संपादकीय',
+      tags: Array.isArray(blog.tags) ? blog.tags.join(', ') : '',
+      status: blog.status || 'published'
+    },
+    blogMsg: ''
+  });
+};
+
+window.submitBlogForm = async (status) => {
+  const f = state.blogEditorForm;
+  if (!f.title.trim() || !f.content.trim()) {
+    alert('कृपया शीर्षक आणि मजकूर प्रविष्ट करा.');
+    return;
+  }
+  try {
+    const payload = {
+      title: f.title,
+      excerpt: f.excerpt,
+      content: f.content,
+      coverImage: f.coverImage,
+      category: f.category,
+      tags: f.tags,
+      status: status
+    };
+
+    let res;
+    if (f.id) {
+      res = await apiFetch(`${API_BASE}/api/blogs/${f.id}`, {
+        method: 'PUT',
+        body: payload
+      });
+    } else {
+      res = await apiFetch(`${API_BASE}/api/blogs`, {
+        method: 'POST',
+        body: payload
+      });
+    }
+    const json = await res.json();
+    if (json.success) {
+      setState({ blogMsg: 'ब्लॉग लेख यशस्वीरित्या जतन केला गेला!' });
+      await fetchDashboardBlogs();
+      await fetchBlogs();
+      setTimeout(() => {
+        setState({ currentModal: 'editorial-dashboard', blogMsg: '' });
+      }, 1000);
+    } else {
+      alert(json.message || 'त्रुटी आली आहे.');
+    }
+  } catch (err) {
+    console.error('Failed to save blog:', err);
+    alert('सर्व्हर एरर आली आहे.');
+  }
+};
+
+window.deleteBlog = async (id) => {
+  if (!confirm('तुम्हाला हा ब्लॉग लेख खरोखर हटवायचा आहे का?')) return;
+  try {
+    const res = await apiFetch(`${API_BASE}/api/blogs/${id}`, {
+      method: 'DELETE'
+    });
+    const json = await res.json();
+    if (json.success) {
+      await fetchDashboardBlogs();
+      await fetchBlogs();
+    } else {
+      alert(json.message || 'हटवण्यात त्रुटी आली.');
+    }
+  } catch (err) {
+    console.error('Failed to delete blog:', err);
+  }
+};
+
+window.navigateToGallery = () => {
+  window.location.hash = '#gallery';
+  setState({ activeTab: 'फोटो आणि व्हिडिओ', selectedGalleryItem: null, selectedArticle: null, selectedBlog: null, currentModal: null });
+  fetchGallery();
+};
+
+window.openGalleryLightbox = (id) => {
+  window.location.hash = `#gallery/${id}`;
+  fetchDashboardGallery().then(() => {
+    const item = state.dashboardGalleryList.find(g => g._id === id);
+    if (item) {
+      setState({ selectedGalleryItem: item, activeTab: 'फोटो आणि व्हिडिओ' });
+    }
+  });
+};
+
+window.setGalleryMediaType = (type) => {
+  setState({ galleryMediaTypeFilter: type });
+  fetchGallery();
+};
+
+window.setGalleryCategory = (cat) => {
+  setState({ galleryCategoryFilter: cat });
+  fetchGallery();
+};
+
+window.handleGallerySearch = (val) => {
+  setState({ gallerySearchQuery: val });
+  fetchGallery();
+};
+
+window.clearGallerySearch = () => {
+  setState({ gallerySearchQuery: '' });
+  fetchGallery();
+};
+
+window.openCreateGalleryModal = () => {
+  setState({
+    currentModal: 'create-gallery',
+    galleryEditorForm: { id: null, title: '', description: '', mediaType: 'image', mediaUrl: '', thumbnailUrl: '', category: 'स्थानिक कार्यक्रम', tags: '', associatedNewsId: '', status: 'published' },
+    galleryMsg: ''
+  });
+};
+
+window.editGalleryModal = (id) => {
+  const item = state.dashboardGalleryList.find(g => g._id === id);
+  if (!item) return;
+  setState({
+    currentModal: 'create-gallery',
+    galleryEditorForm: {
+      id: item._id,
+      title: item.title || '',
+      description: item.description || '',
+      mediaType: item.mediaType || 'image',
+      mediaUrl: item.mediaUrl || '',
+      thumbnailUrl: item.thumbnailUrl || '',
+      category: item.category || 'स्थानिक कार्यक्रम',
+      tags: Array.isArray(item.tags) ? item.tags.join(', ') : '',
+      associatedNewsId: item.associatedNewsId || '',
+      status: item.status || 'published'
+    },
+    galleryMsg: ''
+  });
+};
+
+window.submitGalleryForm = async (status) => {
+  const f = state.galleryEditorForm;
+  if (!f.title.trim() || !f.mediaUrl.trim()) {
+    alert('कृपया शीर्षक आणि मीडिया URL प्रविष्ट करा.');
+    return;
+  }
+  try {
+    const payload = {
+      title: f.title,
+      description: f.description,
+      mediaType: f.mediaType,
+      mediaUrl: f.mediaUrl,
+      thumbnailUrl: f.thumbnailUrl,
+      category: f.category,
+      tags: f.tags,
+      associatedNewsId: f.associatedNewsId || null,
+      status: status
+    };
+
+    let res;
+    if (f.id) {
+      res = await apiFetch(`${API_BASE}/api/gallery/${f.id}`, {
+        method: 'PUT',
+        body: payload
+      });
+    } else {
+      res = await apiFetch(`${API_BASE}/api/gallery`, {
+        method: 'POST',
+        body: payload
+      });
+    }
+    const json = await res.json();
+    if (json.success) {
+      setState({ galleryMsg: 'गॅलरी घटक यशस्वीरित्या जतन केला गेला!' });
+      await fetchDashboardGallery();
+      await fetchGallery();
+      setTimeout(() => {
+        setState({ currentModal: 'editorial-dashboard', galleryMsg: '' });
+      }, 1000);
+    } else {
+      alert(json.message || 'त्रुटी आली आहे.');
+    }
+  } catch (err) {
+    console.error('Failed to save gallery item:', err);
+    alert('सर्व्हर एरर आली आहे.');
+  }
+};
+
+window.deleteGalleryItem = async (id) => {
+  if (!confirm('तुम्हाला हा गॅलरी घटक खरोखर हटवायचा आहे का?')) return;
+  try {
+    const res = await apiFetch(`${API_BASE}/api/gallery/${id}`, {
+      method: 'DELETE'
+    });
+    const json = await res.json();
+    if (json.success) {
+      await fetchDashboardGallery();
+      await fetchGallery();
+    } else {
+      alert(json.message || 'हटवण्यात त्रुटी आली.');
+    }
+  } catch (err) {
+    console.error('Failed to delete gallery item:', err);
+  }
+};
+
 // Live Timer Interval
 setInterval(() => {
   const timerEl = document.getElementById('liveTimer');
@@ -1458,5 +2670,6 @@ setInterval(() => {
 // Initial Load
 checkAuth();
 fetchNews();
+fetchHomepageConfig();
 fetchUsers();
 render();
