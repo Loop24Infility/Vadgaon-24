@@ -411,7 +411,7 @@ function renderHeader(breakingNewsItem) {
 
     <!-- Clean Masthead with Increased Logo Size -->
     <div class="masthead">
-      <img src="../assets/logo.png" alt="Vadgaon 24 Logo" loading="lazy" />
+      <img src="../assets/logo.jpeg" alt="Vadgaon 24 Logo" loading="lazy" />
     </div>
 
     <!-- Breaking News Ticker Bar with Pause on Hover -->
@@ -717,7 +717,7 @@ function renderDashboardBlogsSection() {
                 <td style="padding: 10px;"><span style="padding: 2px 8px; border-radius: 4px; font-size: 11px; background: ${b.status === 'published' ? '#dcfce7; color: #16a34a;' : (b.status === 'draft' ? '#fef9c3; color: #ca8a04;' : '#f1f5f9; color: #64748b;')};">${b.status}</span></td>
                 <td style="padding: 10px; text-align: right; white-space: nowrap;">
                   <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; margin-right: 4px;" onclick="window.editBlogModal('${b._id}')">संपादित करा</button>
-                  <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; background: #fee2e2; color: #dc2626;" onclick="window.deleteBlog('${b._id}')">हटवा</button>
+                  <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; background: #ffedd5; color: #c2410c;" onclick="window.deleteBlog('${b._id}')">हटवा</button>
                 </td>
               </tr>
             `).join('')}
@@ -898,7 +898,7 @@ function renderDashboardGallerySection() {
                 <td style="padding: 10px;"><span style="padding: 2px 8px; border-radius: 4px; font-size: 11px; background: ${item.status === 'published' ? '#dcfce7; color: #16a34a;' : (item.status === 'draft' ? '#fef9c3; color: #ca8a04;' : '#f1f5f9; color: #64748b;')};">${item.status}</span></td>
                 <td style="padding: 10px; text-align: right; white-space: nowrap;">
                   <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; margin-right: 4px;" onclick="window.editGalleryModal('${item._id}')">संपादित करा</button>
-                  <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; background: #fee2e2; color: #dc2626;" onclick="window.deleteGalleryItem('${item._id}')">हटवा</button>
+                  <button class="btn-secondary" style="padding: 4px 8px; font-size: 12px; background: #ffedd5; color: #c2410c;" onclick="window.deleteGalleryItem('${item._id}')">हटवा</button>
                 </td>
               </tr>
             `).join('')}
@@ -1130,7 +1130,7 @@ function renderModalContent() {
     title = 'पासवर्ड बदलणे बंधनकारक आहे (Mandatory Password Reset)';
     const pForm = state.passwordResetForm;
     bodyHtml = `
-      <p style="margin-bottom: 15px; color: #dc2626; font-weight: 600;">सुरक्षिततेच्या कारणास्तव, प्रथम लॉगिनवर नवीन पासवर्ड सेट करणे आवश्यक आहे (किमान १२ अक्षरे).</p>
+      <p style="margin-bottom: 15px; color: #ea580c; font-weight: 600;">सुरक्षिततेच्या कारणास्तव, प्रथम लॉगिनवर नवीन पासवर्ड सेट करणे आवश्यक आहे (किमान १२ अक्षरे).</p>
       <div class="form-group">
         <label>सध्याचा तात्पुरता पासवर्ड (Current Password):</label>
         <input type="password" value="${pForm.currentPassword}" oninput="state.passwordResetForm.currentPassword = this.value" placeholder="सध्याचा पासवर्ड..." />
@@ -1197,7 +1197,7 @@ function renderModalContent() {
                   <div style="font-size: 11px; color: var(--text-light);">${escapeHtml(n.category)} | ${escapeHtml(n.date)}</div>
                 </div>
                 <div>
-                  <label style="font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; color: var(--danger);">
+                  <label style="font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; color: var(--orange);">
                     <input type="checkbox" class="curation-hide-checkbox" value="${n._id || n.id}" ${isHidden ? 'checked' : ''} /> मुख्यपृष्ठावरून लपवा
                   </label>
                 </div>
@@ -1271,7 +1271,7 @@ function renderModalContent() {
         <button class="btn-secondary" style="background: #0284c7; color: #fff;" onclick="window.triggerManualScrape()">🔄 नवीन बातम्या आणा (Fetch Scraper)</button>
         ${state.currentUser.role === 'admin' ? `<button class="btn-secondary" style="background: #1e293b; color: #fff;" onclick="window.openManageUsers()">👥 युजर व्यवस्थापन (Manage Users)</button>` : ''}
         <button class="btn-secondary" onclick="window.closeModal()">📁 पोर्टल पहा</button>
-        <button class="btn-secondary" style="background: #dc2626; color: #fff; margin-left: auto;" onclick="window.submitLogout()">🚪 लॉगआउट</button>
+        <button class="btn-secondary" style="background: #ea580c; color: #fff; margin-left: auto;" onclick="window.submitLogout()">🚪 लॉगआउट</button>
       </div>
 
       <!-- Filters & Search Bar -->
@@ -1323,7 +1323,7 @@ function renderModalContent() {
                     <td>
                       <b>${escapeHtml(n.title)}</b>
                       ${n.sourceLink ? `<br><a href="${escapeHtml(n.sourceLink)}" target="_blank" style="font-size: 11px; color: #2563eb; text-decoration: underline;">🔗 मूळ स्त्रोत (Source)</a>` : ''}
-                      ${n.rejectionReason ? `<br><span style="font-size: 11px; color: #dc2626;">कारण: ${escapeHtml(n.rejectionReason)}</span>` : ''}
+                      ${n.rejectionReason ? `<br><span style="font-size: 11px; color: #ea580c;">कारण: ${escapeHtml(n.rejectionReason)}</span>` : ''}
                     </td>
                     <td>${escapeHtml(n.category || 'स्थानिक')} | ${escapeHtml(n.location)}</td>
                     <td>${escapeHtml(n.credits || state.currentUser.name)}</td>
@@ -1537,7 +1537,7 @@ function renderModalContent() {
       </div>
       <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 10px; display: flex; justify-content: space-between; align-items: center;">
         <button class="btn-secondary" style="background: #475569; color: #fff; padding: 6px 12px; font-size: 12px;" onclick="window.openEditorialDashboard()">⬅️ डॅशबोर्डवर परत जा</button>
-        <button class="btn-secondary" style="background: #dc2626; color: #fff; padding: 6px 12px; font-size: 12px;" onclick="window.submitLogout()">लॉगआउट</button>
+        <button class="btn-secondary" style="background: #ea580c; color: #fff; padding: 6px 12px; font-size: 12px;" onclick="window.submitLogout()">लॉगआउट</button>
       </div>
     `;
   } else if (state.currentModal === 'manage-users') {
@@ -1719,8 +1719,8 @@ function render() {
 
   app.innerHTML = `
     ${state.connectionError ? `
-      <div style="background: #fee2e2; color: #991b1b; padding: 12px 24px; text-align: center; font-weight: 600; border-bottom: 1px solid #fecaca; font-size: 14px; font-family: sans-serif;">
-        ⚠️ डेटाबेस / सर्व्हर कनेक्ट नाही (Database / Server Disconnected). कृपया <code style="background: #fef2f2; padding: 2px 6px; border-radius: 4px;">node server.js</code> सुरू असल्याची खात्री करा किंवा <a href="http://localhost:5000" target="_blank" style="color: #2563eb; text-decoration: underline;">http://localhost:5000</a> वर भेट द्या.
+      <div style="background: #ffedd5; color: #9a3412; padding: 12px 24px; text-align: center; font-weight: 600; border-bottom: 1px solid #fed7aa; font-size: 14px; font-family: sans-serif;">
+        ⚠️ डेटाबेस / सर्व्हर कनेक्ट नाही (Database / Server Disconnected). कृपया <code style="background: #ffedd5; padding: 2px 6px; border-radius: 4px;">node server.js</code> सुरू असल्याची खात्री करा किंवा <a href="http://localhost:5000" target="_blank" style="color: #2563eb; text-decoration: underline;">http://localhost:5000</a> वर भेट द्या.
       </div>
     ` : ''}
 
