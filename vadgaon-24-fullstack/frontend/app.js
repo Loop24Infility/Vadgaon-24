@@ -1180,7 +1180,7 @@ function renderWelcomeModal() {
 
         <!-- Modal Footer with Continue Button -->
         <div style="background: var(--surface-alt); padding: 20px 36px; border-top: 1px solid var(--border); text-align: center; box-shadow: 0 -4px 12px rgba(0,0,0,0.03);">
-          <button class="btn-primary" onclick="window.closeWelcomePopup()" style="background: var(--orange); color: #fff; padding: 14px 48px; font-size: 18px; font-weight: 700; border-radius: 6px; cursor: pointer; border: none; font-family: var(--font-meta); box-shadow: var(--shadow-md); transition: var(--transition-smooth); width: 100%; max-width: 400px; display: inline-flex; justify-content: center; align-items: center; gap: 8px;">
+          <button id="welcomeContinueBtn" class="btn-primary" onclick="window.closeWelcomePopup()" style="background: var(--orange); color: #fff; padding: 14px 48px; font-size: 18px; font-weight: 700; border-radius: 6px; cursor: pointer; border: none; font-family: var(--font-meta); box-shadow: var(--shadow-md); transition: var(--transition-smooth); width: 100%; max-width: 400px; display: inline-flex; justify-content: center; align-items: center; gap: 8px;">
             पुढे जा आणि प्रवेश करा (CONTINUE) ➔
           </button>
           <div style="font-size: 12px; color: var(--text-light); margin-top: 8px; font-family: var(--font-meta);">
@@ -1885,6 +1885,23 @@ function render() {
       ➕ नवीन बातमी जोडा
     </button>
   `;
+
+  setTimeout(() => {
+    const continueBtn = document.getElementById('welcomeContinueBtn');
+    if (continueBtn && !continueBtn._bound) {
+      continueBtn._bound = true;
+      continueBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.closeWelcomePopup();
+      });
+      continueBtn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.closeWelcomePopup();
+      });
+    }
+  }, 0);
 }
 
 // Global Actions & Handlers
