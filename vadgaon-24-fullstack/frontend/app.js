@@ -1349,20 +1349,21 @@ function renderModalContent() {
         </div>
       </div>
     `;
-    title = `संपादकीय डॅशबोर्ड - ${escapeHtml(state.currentUser.name)} (${escapeHtml(state.currentUser.role)})`;
-    const stats = state.dashboardStats;
+  } else if (state.currentModal === 'admin-dashboard' || state.currentModal === 'editorial-dashboard') {
+    title = `संपादकीय डॅशबोर्ड - ${state.currentUser ? escapeHtml(state.currentUser.name) : 'Admin'} (${state.currentUser ? escapeHtml(state.currentUser.role) : 'admin'})`;
+    const stats = state.dashboardStats || { totalPublished: 0, publishedLast24h: 0, drafts: 0, archived: 0, total: 0, pending: 0, approved: 0, rejected: 0 };
     const catList = ['सर्व', 'स्थानिक', 'कोल्हापूर', 'हवामान', 'शेतकरी/कृषी', 'राजकारण', 'विशेष बातमी', 'इतर'];
 
-    let items = state.dashboardNewsList;
+    let items = state.dashboardNewsList || [];
     if (state.dashboardFilterStatus !== 'all') {
       items = items.filter(n => n.status === state.dashboardFilterStatus);
     }
     if (state.dashboardCategoryFilter !== 'सर्व') {
       items = items.filter(n => n.category === state.dashboardCategoryFilter || n.location === state.dashboardCategoryFilter);
     }
-    if (state.dashboardSearchQuery.trim()) {
+    if (state.dashboardSearchQuery && state.dashboardSearchQuery.trim()) {
       const q = state.dashboardSearchQuery.trim().toLowerCase();
-      items = items.filter(n => (n.title + ' ' + n.content + ' ' + (n.summary || '')).toLowerCase().includes(q));
+      items = items.filter(n => ((n.title || '') + ' ' + (n.content || '') + ' ' + (n.summary || '')).toLowerCase().includes(q));
     }
 
     const displayed = items.slice(0, state.dashboardLimit);
@@ -2237,7 +2238,7 @@ window.submitAuth = async () => {
       }
       setState({ currentUser: json.user, authError: '', authPasswordInput: '' });
       if (json.user.role === 'admin') {
-        setState({ currentModal: 'admin-dashboard' });
+        await window.openEditorialDashboard();
       } else {
         setState({ currentModal: 'create-news' });
       }
@@ -2281,7 +2282,7 @@ window.submitPasswordReset = async () => {
       });
       alert('पासवर्ड यशस्वीरित्या बदलला गेला! डॅशबोर्डमध्ये प्रवेश करत आहे.');
       if (json.user.role === 'admin') {
-        setState({ currentModal: 'admin-dashboard' });
+        await window.openEditorialDashboard();
       } else {
         setState({ currentModal: 'create-news' });
       }
