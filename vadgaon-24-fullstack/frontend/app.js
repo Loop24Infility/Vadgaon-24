@@ -183,7 +183,14 @@ let state = {
     credits: ''
   },
   newsMsg: '',
-  connectionError: false
+  connectionError: false,
+  showWelcomePopup: (() => {
+    try {
+      return !localStorage.getItem('vadgaon24_editorial_welcomed');
+    } catch (e) {
+      return true;
+    }
+  })()
 };
 
 async function fetchNews() {
@@ -1037,6 +1044,9 @@ function renderFooter() {
         <div class="footer-disclaimer">
           ⚠️ बातमी बाबत संपादक सहमत असतील असे नाही. बातमी ही माहिती साठी आहे.
         </div>
+        <div class="footer-links" style="margin-bottom: 10px;">
+          <a href="#" onclick="window.openWelcomePopup(event)" style="color: var(--orange); font-weight: 700; text-decoration: underline; cursor: pointer;">आमच्याविषयी व संपादकीय (About Us & Editorial)</a>
+        </div>
         <div class="footer-links">
           <a href="https://wa.me/919156743333" target="_blank">WhatsApp</a>
           <a href="https://www.facebook.com/share/14xoXg6GMTp/" target="_blank">Facebook</a>
@@ -1044,11 +1054,142 @@ function renderFooter() {
           <a href="https://www.linkedin.com/in/kshitij-jadhav-7b434b338/" target="_blank">LinkedIn</a>
           <a href="mailto:4141suhasjadhav@gmail.com">Email</a>
         </div>
-        <div>
+        <div style="margin-top: 10px;">
           &copy; 2026 Vadgaon 24 News Portal. All Rights Reserved. | कार्यालय: पेठ वडगाव, जि. कोल्हापूर.
         </div>
       </div>
     </footer>
+  `;
+}
+
+window.closeWelcomePopup = () => {
+  try {
+    localStorage.setItem('vadgaon24_editorial_welcomed', 'true');
+  } catch (e) {}
+  state.showWelcomePopup = false;
+  document.body.classList.remove('modal-open');
+  render();
+};
+
+window.openWelcomePopup = (e) => {
+  if (e) e.preventDefault();
+  state.showWelcomePopup = true;
+  document.body.classList.add('modal-open');
+  render();
+};
+
+function renderWelcomeModal() {
+  if (!state.showWelcomePopup) return '';
+  document.body.classList.add('modal-open');
+
+  return `
+    <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle" aria-describedby="welcomeModalDesc" style="z-index: 6000;">
+      <div class="modal-card welcome-modal-card" style="max-width: 820px; width: 95vw; max-height: 92vh; display: flex; flex-direction: column; padding: 0; border: 3px solid var(--orange); box-shadow: 0 25px 60px rgba(0,0,0,0.35);">
+
+        <!-- Modal Top Newspaper Banner -->
+        <div style="background: var(--primary); color: #fff; padding: 20px 24px; text-align: center; border-bottom: 2px solid var(--orange); position: relative;">
+          <div style="font-family: var(--font-meta); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #fdba74; margin-bottom: 4px;">अधिकृत डिजिटल वृत्तपत्र • पेठ वडगाव</div>
+          <h2 id="welcomeModalTitle" style="font-family: var(--font-serif); font-size: 26px; margin: 0; font-weight: 900; color: #fff;">वडगाव २४ (Vadgaon 24)</h2>
+          <div style="font-size: 13px; color: #cbd5e1; margin-top: 4px; font-family: var(--font-sans);">संपादकीय अग्रलेख व ध्येय-धोरणे</div>
+        </div>
+
+        <!-- Scrollable Editorial Content Area -->
+        <div id="welcomeModalDesc" style="padding: 28px 36px; overflow-y: auto; flex-grow: 1; font-family: var(--font-sans); color: var(--text); line-height: 1.8; background: var(--bg);">
+
+          <div style="background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 24px; margin-bottom: 24px; box-shadow: var(--shadow-sm);">
+            <p style="font-size: 16px; margin-top: 0; color: var(--primary); font-weight: 600;">
+              ‘वडगाव २४’ (Vadgaon 24) या आपल्या नवीन न्यूज पोर्टलसाठी खूप खूप शुभेच्छा! पेठ वडगावच्या ऐतिहासिक, सांस्कृतिक आणि व्यावसायिक महत्त्वाचा विचार करून खाली प्रारंभिक संपादकीय अग्रलेख आणि पोर्टलची ध्येय-धोरणे तयार करून दिली आहेत. ही भाषा वाचकांशी थेट जोडणारी, प्रभावी आणि अभिमान जागवणारी आहे.
+            </p>
+          </div>
+
+          <!-- Editorial Section -->
+          <div style="margin-bottom: 32px;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px; border-bottom: 2px solid var(--orange); padding-bottom: 8px;">
+              <span style="background: var(--orange); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 3px; font-family: var(--font-meta);">EDITORIAL</span>
+              <h3 style="font-family: var(--font-serif); font-size: 20px; color: var(--primary); margin: 0;">संपादकीय अग्रलेख (Editorial)</h3>
+            </div>
+
+            <h4 style="font-family: var(--font-serif); font-size: 20px; color: var(--orange); margin: 16px 0 12px 0; line-height: 1.4;">
+              शीर्षक: आपल्या मातीतील बातम्या, आपल्या लोकांसाठी... ‘वडगाव २४’ ची नवी सुरुवात!
+            </h4>
+
+            <p style="font-size: 16px; margin-bottom: 16px;">
+              नमस्कार वडगावकर आणि परिसरातील सुज्ञ नागरिकहो,
+            </p>
+            <p style="font-size: 16px; margin-bottom: 16px;">
+              सरसेनापती धनाजीराव जाधव यांच्या पराक्रमाने पावन झालेली ही ऐतिहासिक भूमी आणि आई महालक्ष्मीच्या कृपाछत्राखाली नांदणारे आपले पेठ वडगाव शहर! कोल्हापूर जिल्ह्याचे प्रवेशद्वार आणि सांगली जिल्ह्याच्या सीमेवर असलेले हे शहर आज केवळ एक गाव राहिलेले नाही, तर आसपासच्या ३२ गावांची ती हक्काची आणि मुख्य बाजारपेठ बनले आहे.
+            </p>
+            <p style="font-size: 16px; margin-bottom: 16px;">
+              जसा काळ बदलत आहे, तसा आपल्या शहराचा विस्तारही वेगाने होत आहे. या विस्तारासोबतच विकासाची नवी दारे उघडत आहेत, पण त्याच वेळी काही नवे प्रश्न आणि नागरी समस्याही निर्माण होत आहेत. या सर्व घडामोडींवर अचूक नजर ठेवण्यासाठी आणि आपल्या भागातील प्रत्येक घडामोडींची खात्रीशीर माहिती तुमच्यापर्यंत पोहोचवण्यासाठी आजपासून आम्ही ‘वडगाव २४’ हे डिजिटल न्यूज पोर्टल सुरू करत आहोत.
+            </p>
+            <p style="font-size: 16px; margin-bottom: 16px; font-weight: 600; color: var(--orange); background: #ffedd5; padding: 12px 16px; border-radius: 4px; border-left: 4px solid var(--orange);">
+              ‘आपल्या मातीतील बातम्या, आपल्या लोकांसाठी’ हे आमचे ब्रीदवाक्य आहे. आजच्या धावपळीच्या युगात लांबलचक बातम्या वाचण्यासाठी कोणाकडेही वेळ नाही. म्हणूनच ‘वडगाव २४’ वर तुम्हाला शॉर्ट (Short), अचूक आणि ताजे अपडेट्स मिळतील.
+            </p>
+            <p style="font-size: 16px; margin-bottom: 16px;">
+              केवळ बातम्या देणे इतकेच आमचे काम नसेल, तर आपल्या शहरातील प्रश्नांवर वाचकांच्या मदतीने ‘सोशल वॉच’ ठेवण्याची भूमिका आम्ही बजावणार आहोत. आमच्याकडे येणाऱ्या प्रत्येक तक्रारीचा किंवा माहितीचा आम्ही प्रथम हेतू आणि सत्यता तपासू आणि मगच ती प्रसिद्ध करू. कोणाचाही द्वेष न करता, पण चुकीच्या गोष्टींवर बोट ठेवण्याचे धाडस आम्ही नक्कीच ठेवू.
+            </p>
+            <p style="font-size: 16px; margin-bottom: 16px;">
+              यासोबतच, आपल्या लोकशाहीत सर्वसामान्य वाचकांचा आवाज सर्वात महत्त्वाचा असतो. म्हणूनच आम्ही “वाचकांसाठी माझे मत...” हे व्यासपीठ खुले करत आहोत. तसेच, शहरातील घडामोडींवर, प्रशासनाच्या कारभारावर आणि सामाजिक विषयांवर आवश्यकतेनुसार मार्मिक टीका-टिप्पणी करणारे आणि चिमटा घेणारे “थेट छ. शिवाजी महाराज चौकातून...” हे विशेष सदरही आम्ही सुरू करत आहोत.
+            </p>
+            <p style="font-size: 16px; margin-bottom: 16px;">
+              पेठ वडगाव आणि परिसरातील ३२ गावांचा विकास, नागरिकांचे प्रश्न आणि आपली संस्कृती जपण्याचा हा आमचा प्रामाणिक प्रयत्न आहे. या प्रवासात आम्हाला गरज आहे ती फक्त तुमच्या शुभेच्छांची, सदिच्छेची आणि सक्रिय सहभागाची.
+            </p>
+            <p style="font-size: 16px; margin-bottom: 8px; font-weight: 700;">
+              चला तर मग, जागरूकतेची ही नवी ज्योत सोबत मिळून पुढे नेऊया!
+            </p>
+            <p style="font-size: 15px; margin-bottom: 0; color: var(--text-muted); font-style: italic;">
+              आपलाच,<br>
+              संपादक, वडगाव २४
+            </p>
+          </div>
+
+          <!-- Mission & Policy Section -->
+          <div style="border-top: 2px dashed var(--border-dark); padding-top: 24px; margin-top: 24px;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px; border-bottom: 2px solid var(--primary); padding-bottom: 8px;">
+              <span style="background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 3px; font-family: var(--font-meta);">POLICY</span>
+              <h3 style="font-family: var(--font-serif); font-size: 20px; color: var(--primary); margin: 0;">‘वडगाव २४’ ची ध्येय आणि धोरणे (Mission & Editorial Policy)</h3>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+              <h4 style="font-family: var(--font-serif); font-size: 17px; color: var(--primary); margin: 12px 0 8px 0;">
+                १. आमचे ध्येय (Mission)
+              </h4>
+              <ul style="margin: 0; padding-left: 20px; font-size: 15px;">
+                <li style="margin-bottom: 8px;"><b>स्थानिकतेला प्राधान्य:</b> पेठ वडगाव आणि परिसरातील ३२ गावांमधील प्रत्येक छोटी-मोठी घडामोड, कृषी, व्यापार, क्रीडा आणि सांस्कृतिक बातम्यांना मुख्य प्रवाहात आणणे.</li>
+                <li style="margin-bottom: 8px;"><b>वेग आणि अचूकता:</b> वाचकांचा वेळ वाचवण्यासाठी 'शॉर्ट आणि ताजे अपडेट्स' च्या स्वरूपात सर्वात आधी आणि खात्रीशीर माहिती पोहोचवणे.</li>
+                <li style="margin-bottom: 8px;"><b>जागरूक समाजनिर्मिती:</b> विकासकामांचे स्वागत करणे आणि नागरी समस्यांवर 'सोशल वॉच' ठेवून प्रशासनाचे लक्ष वेधणे.</li>
+              </ul>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+              <h4 style="font-family: var(--font-serif); font-size: 17px; color: var(--primary); margin: 12px 0 8px 0;">
+                २. संपादकीय धोरणे (Editorial Policy)
+              </h4>
+              <ul style="margin: 0; padding-left: 20px; font-size: 15px;">
+                <li style="margin-bottom: 8px;"><b>सत्यता आणि हेतूची पडताळणी:</b> कोणतीही बातमी किंवा तक्रार प्रसिद्ध करण्यापूर्वी तिची दोन्ही बाजूंनी पडताळणी केली जाईल. वैयक्तिक आकस किंवा बदनामीच्या हेतूने आलेल्या कोणत्याही माहितीला पोर्टलवर स्थान दिले जाणार नाही.</li>
+                <li style="margin-bottom: 8px;"><b>निष्पक्षता:</b> ‘वडगाव २४’ हे कोणत्याही एका राजकीय पक्षाचे, गटाचे किंवा व्यक्तीचे मुखपत्र नसेल. बातम्यांमध्ये पूर्णपणे निःपक्षपातीपणा राखला जाईल.</li>
+                <li style="margin-bottom: 8px;"><b>लोकसहभाग आणि व्यासपीठ:</b> “वाचकांसाठी माझे मत...” या सदराद्वारे सर्वसामान्य नागरिकांना त्यांच्या भावना, सूचना आणि समस्या मांडण्याची संधी दिली जाईल (मात्र भाषा सभ्य व संविधानिक मर्यादेत असावी लागेल).</li>
+                <li style="margin-bottom: 8px;"><b>रचनात्मक टीका:</b> “थेट छ. शिवाजी महाराज चौकातून...” या विशेष सदरातून जनहिताच्या मुद्द्यांवर मार्मिक भाष्य आणि चिमटा घेतला जाईल, ज्याचा उद्देश केवळ सुधारणा हाच असेल.</li>
+                <li style="margin-bottom: 8px;"><b>चुकीची दुरुस्ती:</b> मानवी चुकीमुळे जर एखादी चुकीची माहिती प्रसिद्ध झाली, तर ती लपवून न ठेवता तातडीने दिलगिरी व्यक्त करून अचूक माहिती अद्ययावत (Update) केली जाईल.</li>
+              </ul>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Modal Footer with Continue Button -->
+        <div style="background: var(--surface-alt); padding: 20px 36px; border-top: 1px solid var(--border); text-align: center; box-shadow: 0 -4px 12px rgba(0,0,0,0.03);">
+          <button class="btn-primary" onclick="window.closeWelcomePopup()" style="background: var(--orange); color: #fff; padding: 14px 48px; font-size: 18px; font-weight: 700; border-radius: 6px; cursor: pointer; border: none; font-family: var(--font-meta); box-shadow: var(--shadow-md); transition: var(--transition-smooth); width: 100%; max-width: 400px; display: inline-flex; justify-content: center; align-items: center; gap: 8px;">
+            पुढे जा आणि प्रवेश करा (CONTINUE) ➔
+          </button>
+          <div style="font-size: 12px; color: var(--text-light); margin-top: 8px; font-family: var(--font-meta);">
+            बटण दाबून 'वडगाव २४' मुख्य पोर्टलवर प्रवेश करा. (आमच्याविषयी माहिती कधीही फुटरमधून पुन्हा वाचू शकता.)
+          </div>
+        </div>
+
+      </div>
+    </div>
   `;
 }
 
@@ -1737,6 +1878,7 @@ function render() {
     ${renderMainContent(filtered)}
     ${renderFooter()}
     ${renderModalContent()}
+    ${renderWelcomeModal()}
 
     <!-- Floating Add News Button -->
     <button class="floating-add-btn" onclick="window.clickAddNewsBtn()">
@@ -1768,6 +1910,13 @@ window.prevGallery = (max) => {
 
 window.handleSearchInput = (val) => {
   setState({ searchQuery: val });
+  setTimeout(() => {
+    const input = document.getElementById('searchInput');
+    if (input) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }, 0);
 };
 
 window.clearSearch = () => {
@@ -1870,16 +2019,20 @@ window.addEventListener('keydown', (e) => {
 window.switchTab = (tab) => {
   if (tab === 'ब्लॉग') {
     window.navigateToBlogs();
+  } else if (tab === 'फोटो आणि व्हिडिओ') {
+    window.navigateToGallery();
   } else {
-    setState({ activeTab: tab, isSidebarOpen: false, selectedBlog: null });
+    setState({ activeTab: tab, isSidebarOpen: false, selectedBlog: null, selectedGalleryItem: null, selectedArticle: null, currentModal: null });
   }
 };
 window.toggleSidebar = () => setState({ isSidebarOpen: !state.isSidebarOpen });
 window.selectSidebarTab = (tab) => {
   if (tab === 'ब्लॉग') {
     window.navigateToBlogs();
+  } else if (tab === 'फोटो आणि व्हिडिओ') {
+    window.navigateToGallery();
   } else {
-    setState({ activeTab: tab, isSidebarOpen: false, selectedBlog: null });
+    setState({ activeTab: tab, isSidebarOpen: false, selectedBlog: null, selectedGalleryItem: null, selectedArticle: null, currentModal: null });
   }
 };
 
