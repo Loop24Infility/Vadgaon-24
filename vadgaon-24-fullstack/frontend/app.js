@@ -162,7 +162,6 @@ let state = {
   currentUser: null,
   csrfToken: '',
   authError: '',
-  authUsernameInput: '',
   authPasswordInput: '',
   passwordResetForm: { currentPassword: '', newPassword: '', confirmPassword: '' },
   passwordResetError: '',
@@ -1202,15 +1201,11 @@ function renderModalContent() {
   let isArticle = false;
 
   if (state.currentModal === 'auth') {
-    title = 'अधिकृत पत्रकार पडताळणी (Authorized Reporter Login)';
+    title = 'प्रशासन लॉगिन (Admin Passkey Login)';
     bodyHtml = `
       <div class="form-group">
-        <label>युजरनेम (Username):</label>
-        <input type="text" id="authInput" value="${state.authUsernameInput}" placeholder="युजरनेम..." oninput="state.authUsernameInput = this.value" />
-      </div>
-      <div class="form-group">
         <label>पासवर्ड (Password):</label>
-        <input type="password" id="authPasswordInput" value="${state.authPasswordInput}" placeholder="पासवर्ड..." oninput="state.authPasswordInput = this.value" />
+        <input type="password" id="authPasswordInput" value="${state.authPasswordInput}" placeholder="पासवर्ड प्रविष्ट करा..." oninput="state.authPasswordInput = this.value" onkeydown="if(event.key==='Enter') window.submitAuth()" />
         ${state.authError ? `<div class="error-msg">${state.authError}</div>` : ''}
       </div>
       <button class="btn-primary" onclick="window.submitAuth()">प्रवेश करा (Login)</button>
@@ -2218,27 +2213,22 @@ window.publishDraftNow = async (id) => {
 
 window.clickAddNewsBtn = () => {
   if (state.currentUser) {
-    if (state.currentUser.passwordResetRequired) {
-      setState({ currentModal: 'password-reset' });
-    } else {
-      window.openEditorialDashboard();
-    }
+    window.openEditorialDashboard();
   } else {
-    setState({ currentModal: 'auth', authError: '', authUsernameInput: '', authPasswordInput: '' });
+    setState({ currentModal: 'auth', authError: '', authPasswordInput: '' });
   }
 };
 
 window.submitAuth = async () => {
-  const username = state.authUsernameInput.trim();
   const password = state.authPasswordInput || '';
-  if (!username || !password) {
-    setState({ authError: 'कृपया युजरनेम आणि पासवर्ड प्रविष्ट करा.' });
+  if (!password) {
+    setState({ authError: 'कृपया पासवर्ड प्रविष्ट करा.' });
     return;
   }
   try {
     const res = await apiFetch(`${API_BASE}/api/auth/login`, {
       method: 'POST',
-      body: { username, password }
+      body: { password }
     });
     const json = await res.json();
     if (json.success && json.user) {
@@ -2246,15 +2236,13 @@ window.submitAuth = async () => {
         state.csrfToken = json.csrfToken;
       }
       setState({ currentUser: json.user, authError: '', authPasswordInput: '' });
-      if (json.user.passwordResetRequired) {
-        setState({ currentModal: 'password-reset' });
-      } else if (json.user.role === 'admin') {
+      if (json.user.role === 'admin') {
         setState({ currentModal: 'admin-dashboard' });
       } else {
         setState({ currentModal: 'create-news' });
       }
     } else {
-      setState({ authError: json.message || 'अवैध युजरनेम किंवा पासवर्ड!' });
+      setState({ authError: json.message || 'अवैध पासवर्ड!' });
     }
   } catch (err) {
     setState({ authError: 'सर्व्हर कनेक्शन त्रुटी.' });
@@ -2311,7 +2299,7 @@ window.submitLogout = async () => {
       method: 'POST'
     });
     await fetchCsrfToken();
-    setState({ currentUser: null, currentModal: null, authUsernameInput: '', authPasswordInput: '', passwordResetForm: { currentPassword: '', newPassword: '', confirmPassword: '' } });
+    setState({ currentUser: null, currentModal: null, authPasswordInput: '', passwordResetForm: { currentPassword: '', newPassword: '', confirmPassword: '' } });
     alert('यशस्वीरित्या लॉगआउट झाले!');
   } catch (err) {
     alert('लॉगआउट करताना त्रुटी आली.');

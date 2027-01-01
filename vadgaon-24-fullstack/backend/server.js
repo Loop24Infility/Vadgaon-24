@@ -26,6 +26,12 @@ if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
   process.exit(1);
 }
 
+const ADMIN_PASSKEY_HASH = process.env.ADMIN_PASSKEY_HASH;
+if (!ADMIN_PASSKEY_HASH) {
+  console.error('[Startup Error]: ADMIN_PASSKEY_HASH environment variable is missing.');
+  process.exit(1);
+}
+
 // CORS Allowlist Configuration
 const allowedOrigins = [
   'http://localhost:5000',
@@ -497,20 +503,11 @@ setInterval(triggerScraper, 10 * 60 * 1000);
 
 // Authentication & Authorization Middleware
 async function requireAuth(req, res, next) {
-  if (!req.session || !req.session.userId) {
+  if (!req.session || !req.session.isAdmin) {
     return res.status(401).json({ success: false, message: 'अनधिकृत प्रवेश - कृपया लॉगिन करा (Unauthorized)' });
   }
-  try {
-    const user = await User.findById(req.session.userId);
-    if (!user) {
-      req.session.destroy();
-      return res.status(401).json({ success: false, message: 'युजर अस्तित्वात नाही (User not found)' });
-    }
-    req.user = user;
-    next();
-  } catch (err) {
-    return res.status(500).json({ success: false, message: 'सर्व्हर एरर आली आहे' });
-  }
+  req.user = { role: 'admin', name: 'Admin', username: 'admin' };
+  next();
 }
 
 async function requireAdmin(req, res, next) {
@@ -520,14 +517,7 @@ async function requireAdmin(req, res, next) {
   next();
 }
 
-async function requirePasswordResetCheck(req, res, next) {
-  if (req.user && req.user.passwordResetRequired) {
-    return res.status(403).json({
-      success: false,
-      passwordResetRequired: true,
-      message: 'सुरक्षिततेच्या कारणास्तव पासवर्ड बदलणे बंधनकारक आहे (Password reset required)'
-    });
-  }
+async function requirePasswordResetCheck(_req, _res, next) {
   next();
 }
 
@@ -919,54 +909,38 @@ app.get('/api/auth/csrf-token', (req, res) => {
 });
 
 app.get('/api/auth/me', async (req, res) => {
-  if (!req.session || !req.session.userId) {
+  if (!req.session || !req.session.isAdmin) {
     return res.json({ success: true, user: null });
   }
-  try {
-    const user = await User.findById(req.session.userId).select('-passwordHash');
-    res.json({ success: true, user: user || null });
-  } catch (err) {
-    res.status(500).json({ success: false, message: 'सर्व्हर एरर आली आहे' });
-  }
+  res.json({ success: true, user: { role: 'admin', name: 'Admin', username: 'admin' } });
 });
 
 app.post('/api/auth/login', async (req, res) => {
-  const { username, password } = req.body;
-  if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
-    return res.status(400).json({ success: false, message: 'युजरनेम आणि पासवर्ड आवश्यक आहे' });
+  const { password } = req.body;
+  if (!password || typeof password !== 'string') {
+    return res.status(400).json({ success: false, message: 'पासवर्ड आवश्यक आहे' });
   }
-  let stage = 'MongoDB user lookup';
   try {
-    const user = await User.findOne({ username: new RegExp(`^${username.trim()}$`, 'i') });
-    if (!user) {
-      return res.status(401).json({ success: false, message: 'अवैध युजरनेम किंवा पासवर्ड' });
-    }
-    stage = 'bcrypt comparison';
-    const isMatch = await bcrypt.compare(password, user.passwordHash);
+    const isMatch = await bcrypt.compare(password, ADMIN_PASSKEY_HASH);
     if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'अवैध युजरनेम किंवा पासवर्ड' });
+      return res.status(401).json({ success: false, message: 'अवैध पासवर्ड' });
     }
 
-    stage = 'session regeneration';
     req.session.regenerate((err) => {
       if (err) {
         console.error('[Auth Error] Session regeneration failed:', err.message);
         return res.status(500).json({ success: false, message: 'सर्व्हर एरर आली आहे' });
       }
-      req.session.userId = user._id;
+      req.session.isAdmin = true;
       req.session.csrfToken = crypto.randomBytes(32).toString('hex');
-      const userSafe = user.toObject();
-      delete userSafe.passwordHash;
-      res.json({ success: true, user: userSafe, csrfToken: req.session.csrfToken });
+      res.json({
+        success: true,
+        user: { role: 'admin', name: 'Admin', username: 'admin' },
+        csrfToken: req.session.csrfToken
+      });
     });
   } catch (err) {
-    if (stage === 'MongoDB user lookup') {
-      console.error('[Auth Error] MongoDB user lookup failed:', err.message);
-    } else if (stage === 'bcrypt comparison') {
-      console.error('[Auth Error] Bcrypt comparison failed:', err.message);
-    } else {
-      console.error(`[Auth Error] Login handler failed at stage '${stage}':`, err.message);
-    }
+    console.error('[Auth Error] Login handler failed:', err.message);
     res.status(500).json({ success: false, message: 'सर्व्हर एरर आली आहे' });
   }
 });
