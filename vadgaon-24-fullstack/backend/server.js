@@ -935,18 +935,22 @@ app.post('/api/auth/login', async (req, res) => {
   if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
     return res.status(400).json({ success: false, message: 'युजरनेम आणि पासवर्ड आवश्यक आहे' });
   }
+  let stage = 'MongoDB user lookup';
   try {
     const user = await User.findOne({ username: new RegExp(`^${username.trim()}$`, 'i') });
     if (!user) {
       return res.status(401).json({ success: false, message: 'अवैध युजरनेम किंवा पासवर्ड' });
     }
+    stage = 'bcrypt comparison';
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {
       return res.status(401).json({ success: false, message: 'अवैध युजरनेम किंवा पासवर्ड' });
     }
 
+    stage = 'session regeneration';
     req.session.regenerate((err) => {
       if (err) {
+        console.error('[Auth Error] Session regeneration failed:', err.message);
         return res.status(500).json({ success: false, message: 'सर्व्हर एरर आली आहे' });
       }
       req.session.userId = user._id;
@@ -956,6 +960,13 @@ app.post('/api/auth/login', async (req, res) => {
       res.json({ success: true, user: userSafe, csrfToken: req.session.csrfToken });
     });
   } catch (err) {
+    if (stage === 'MongoDB user lookup') {
+      console.error('[Auth Error] MongoDB user lookup failed:', err.message);
+    } else if (stage === 'bcrypt comparison') {
+      console.error('[Auth Error] Bcrypt comparison failed:', err.message);
+    } else {
+      console.error(`[Auth Error] Login handler failed at stage '${stage}':`, err.message);
+    }
     res.status(500).json({ success: false, message: 'सर्व्हर एरर आली आहे' });
   }
 });
