@@ -1063,6 +1063,7 @@ function renderFooter() {
 }
 
 window.closeWelcomePopup = () => {
+  if (state.showWelcomePopup === false) return;
   try {
     localStorage.setItem('vadgaon24_editorial_welcomed', 'true');
   } catch (e) {}
